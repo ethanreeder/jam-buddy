@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: planning
-stopped_at: Completed 01-pure-domain plan 07 (round engine full implementation — Phase 1 complete)
-last_updated: "2026-04-26T05:06:43.160Z"
+stopped_at: "Completed 02-sampler-engine plan 01 (scaffold: manifest + hook interface + RED tests)"
+last_updated: "2026-04-26T08:24:47.616Z"
 last_activity: 2026-04-25 — Roadmap created; all 58 v1 requirements mapped to 5 phases
 progress:
   total_phases: 5
   completed_phases: 1
-  total_plans: 7
-  completed_plans: 7
+  total_plans: 10
+  completed_plans: 8
   percent: 14
 ---
 
@@ -57,6 +57,7 @@ Progress: [█░░░░░░░░░] 14%
 | Phase 01-pure-domain P06 | 8 | 2 tasks | 2 files |
 | Phase 01-pure-domain P03 | 25 | 2 tasks | 2 files |
 | Phase 01-pure-domain P07 | 8 | 3 tasks | 2 files |
+| Phase 02-sampler-engine P01 | 7 | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -84,6 +85,8 @@ Recent decisions affecting current work:
 - [Phase 01-pure-domain]: Piano bass placement uses upper-boundary rule (drop if rawBass >= (baseOctave+2)*12) — plan's formula was incorrect for 1st inversions
 - [Phase 01-pure-domain]: GUITAR_RANGE.min locked to MIDI 40 (E2) matching OGG manifest; REQUIREMENTS.md VOICE-03 A2 wording to reconcile in Phase 2
 - [Phase 01-pure-domain]: mulberry32 inlined in roundEngine.ts (no npm dependency); Math.random only as default param; adaptive weighting verified at 59.9% over 1000 seeds
+- [Phase 02-sampler-engine]: Piano CDN has 30 samples (not 31 as described in plan text) — verified by HEAD-fetching all URLs
+- [Phase 02-sampler-engine]: Guitar CDN has 37 samples (not 36 as described in plan text) — D2/D3/D4/D5 all present on jsDelivr
 
 ### Pending Todos
 
@@ -95,6 +98,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-26T05:00:45.592Z
-Stopped at: Completed 01-pure-domain plan 07 (round engine full implementation — Phase 1 complete)
+Last session: 2026-04-26T08:24:47.614Z
+Stopped at: Completed 02-sampler-engine plan 01 (scaffold: manifest + hook interface + RED tests)
 Resume file: None

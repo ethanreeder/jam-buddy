@@ -42,7 +42,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Switching from piano to guitar while loading completes with the guitar sampler active and no residual piano voices — the stale-load abort (generation counter) works correctly
   4. Rapid Replay clicks produce no doubled volume or pop artifacts — `releaseAll()` + 50 ms gap sequence is effective
   5. Total fetched sample bytes: piano ≤ 8 MB, guitar ≤ 6 MB, combined ≤ 10 MB — confirmed via DevTools network tab
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 02-01-PLAN.md — Wave 1: Test scaffolds, vitest config glob, sample manifest with all 67 URLs, hook scaffold with locked SamplerEngine interface and RED tests (AUDIO-01)
+- [ ] 02-02-PLAN.md — Wave 2 (TDD): Implement useSamplerEngine via SamplerEngineCore class — status FSM, generation counter, releaseAll+50ms gap, Tone.Draw scheduling (AUDIO-02, AUDIO-03, AUDIO-04, AUDIO-05, AUDIO-07)
+- [ ] 02-03-PLAN.md — Wave 3: Playwright smoke (Chromium + WebKit) + iOS Safari real-device checkpoint + bundle byte recording + chord-player regression (AUDIO-06, TEST-03)
 
 ### Phase 3: State Machine + Round Player
 **Goal**: The `useTrainerState` FSM wires domain and audio into a working training loop — Play starts a round, guessing advances slots, Show Answer reveals, Next saves stats and queues the next round
@@ -85,7 +88,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Pure Domain | 6/7 | Complete    | 2026-04-26 |
-| 2. Sampler Engine | 0/TBD | Not started | - |
+| 2. Sampler Engine | 1/3 | In Progress|  |
 | 3. State Machine + Round Player | 0/TBD | Not started | - |
 | 4. UI Components | 0/TBD | Not started | - |
 | 5. Integration | 0/TBD | Not started | - |
