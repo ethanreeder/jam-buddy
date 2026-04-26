@@ -78,7 +78,19 @@ The user can build instantaneous chord-recognition skill through unlimited self-
 | Adaptive weighting off by default, user-toggleable | User wants predictable rounds by default; bias is opt-in | — Pending |
 | 12-rung preset ladder | Maps to ear-training pedagogy from pop foundations through modal color | — Pending |
 | No SRS/ease factors at v1 | Rolling-window accuracy with min-exposure floor is sufficient training signal | — Pending |
-| Build as standalone feature subsystem | User instruction: "just build it as a separate whole featureset and we can combine if relevant" | — Pending |
+| Build as standalone feature subsystem | User instruction: "just build it as a separate whole featureset and we can combine if relevant" | ✓ Good — Phase 1 shipped as `src/training/` with zero touch to existing modes |
+| Sample delivery: CDN for both instruments | `tonejs-instrument-guitar-acoustic-ogg@1.1.0` (npm, MIT/CC-by 3.0) via jsDelivr CDN; Salamander Grand Piano via tonejs.github.io CDN (CC-by 3.0 / public domain). The npm package's license is the source of truth — U-of-Iowa origin verification is not required. Files served lazily on first Play. | ✓ Good — locks Phase 1 exit criterion |
+| Guitar sample range: MIDI 40–69 (E2–A4) | Matches actual `tonejs-instrument-guitar-acoustic-ogg` manifest; the spec's "A2–A4" wording was based on incomplete information | ✓ Good — locked in Phase 1 voicings |
+
+## Phase Outcomes
+
+| Phase | Status | Notes |
+|-------|--------|-------|
+| 1 — Pure Domain | ✓ Complete (2026-04-26) | 7 plans, 309 tests passing, 86.88% statement coverage. All locked decisions hold. |
+| 2 — Sampler Engine | ◆ Next | |
+| 3 — State Machine + Round Player | ○ Pending | |
+| 4 — UI Components | ○ Pending | |
+| 5 — Integration | ○ Pending | |
 
 ---
-*Last updated: 2026-04-25 after initialization*
+*Last updated: 2026-04-26 after Phase 1 completion + sample delivery decision*
