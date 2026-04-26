@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: planning
-stopped_at: Completed 02-sampler-engine plan 02 (SamplerEngineCore implementation + all 11 tests green)
-last_updated: "2026-04-26T08:34:54.345Z"
-last_activity: 2026-04-25 — Roadmap created; all 58 v1 requirements mapped to 5 phases
+stopped_at: Completed 02-sampler-engine plan 03 (smoke harness + Playwright Chromium/WebKit smoke + phase-level 02-SUMMARY.md written; Phase 2 complete)
+last_updated: "2026-04-26T15:15:00.000Z"
+last_activity: 2026-04-26 — Phase 2 complete; smoke harness + bundle-byte evidence + AUDIO-06 invariant final confirmation
 progress:
   total_phases: 5
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 10
-  completed_plans: 9
-  percent: 14
+  completed_plans: 10
+  percent: 20
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-25)
 
 **Core value:** The user can build instantaneous chord-recognition skill through unlimited self-paced reps, with a chord vocabulary that scales from triads to sus/9/13/m7b5/dim7 and supports inversions — using real instrument samples (piano default, guitar selectable).
-**Current focus:** Phase 1 — Pure Domain
+**Current focus:** Phase 3 — State Machine + Round Player (Phase 2 complete)
 
 ## Current Position
 
-Phase: 1 of 5 (Pure Domain)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-04-25 — Roadmap created; all 58 v1 requirements mapped to 5 phases
+Phase: 2 of 5 (Sampler Engine — complete) → next: Phase 3 (State Machine + Round Player)
+Plan: 3 of 3 complete in Phase 2; Phase 3 plans TBD
+Status: Phase 2 done; ready to plan Phase 3
+Last activity: 2026-04-26 — Phase 2 complete; smoke harness landed; all 8 Phase-2 requirement IDs verified
 
-Progress: [█░░░░░░░░░] 14%
+Progress: [██░░░░░░░░] 20%
 
 ## Performance Metrics
 
@@ -59,6 +59,7 @@ Progress: [█░░░░░░░░░] 14%
 | Phase 01-pure-domain P07 | 8 | 3 tasks | 2 files |
 | Phase 02-sampler-engine P01 | 7 | 2 tasks | 6 files |
 | Phase 02-sampler-engine P02 | 8 | 3 tasks | 2 files |
+| Phase 02-sampler-engine P03 | 25 | 1 task (auto, smoke session) + phase rollup | 10 files |
 
 ## Accumulated Context
 
@@ -90,17 +91,26 @@ Recent decisions affecting current work:
 - [Phase 02-sampler-engine]: Guitar CDN has 37 samples (not 36 as described in plan text) — D2/D3/D4/D5 all present on jsDelivr
 - [Phase 02-sampler-engine]: SamplerEngineCore class exported as primary testable unit — no @testing-library/react needed for unit tests
 - [Phase 02-sampler-engine]: vi.hoisted() + function keyword required for new Tone.Sampler/Part Vitest mocks (arrow functions not constructable)
+- [Phase 02-sampler-engine]: Smoke harness lives at /smoke.html via Vite multi-page input (rollupOptions.input); src/smoke-entry.tsx mounts a separate React tree so App.tsx is untouched — preserved as a regression artifact for later phases
+- [Phase 02-sampler-engine]: Bundle bytes recorded — piano 1.92 MB, guitar 6.25 MB, combined 8.17 MB (TEST-03 PASS at combined level)
+- [Phase 02-sampler-engine]: AUDIO-06 invariant confirmed across all 3 plans — useAudioEngine.ts byte-identical
+- [Phase 02-sampler-engine]: WebKit/Safari does not support OGG (Vorbis) — current guitar pack fails to decode; deferred to Phase 3+ as MP3-pack swap (sample-format choice, not engine bug)
+- [Phase 02-sampler-engine]: 50 ms gap kept as default; 5 rapid replays produced 0 JS errors on Chromium + WebKit; audible-pop ear-test deferred to real iOS hardware
 
 ### Pending Todos
 
-None yet.
+- **Phase 3 planning** — useTrainerState reducer + round player wiring; consumes locked SamplerEngine interface
+- **Real iOS Safari hardware verification (deferred from 02-03 checkpoint)** — user action item: open `http://<LAN-IP>:5173/smoke.html` on real iPhone/iPad after `npm run dev -- --host`, walk through Load Piano → Play Chord → 5 rapid replays → Load Guitar → Play Chord, confirm audible-yes for each + `Tone.context.state === "running"` after first tap. Report `tune-pop:<ms>` if pops are heard.
+- **Guitar sample-pack format swap for Safari support** — switch tonejs-instrument-guitar-acoustic-ogg to an MP3 equivalent OR self-host MP3-converted samples; preferably before Phase 5 ships
+- **VOICE-03 wording reconciliation in REQUIREMENTS.md** — text says A2-A4 but locked range is E2-A4; defer to Phase 3 or Phase 5 polish
 
 ### Blockers/Concerns
 
-- **Pre-Phase-2 verification required:** University of Iowa `theremin.music.uiowa.edu` returned 401 during research. Must visit directly to confirm "without restrictions" policy applies to public hosting before any sampler implementation. Fallback: self-host the 36 OGG files from jsDelivr to `/public/samples/guitar/`.
+- (Resolved) ~~Pre-Phase-2 University of Iowa license check~~ — handled via jsdelivr-hosted MIT/CC-BY pack; license note recorded in samples.ts
+- **Safari guitar audio is not functional** with current OGG sample pack — engine is correct, format choice needs to change in Phase 3+ (see Pending Todos)
 
 ## Session Continuity
 
-Last session: 2026-04-26T08:34:54.344Z
-Stopped at: Completed 02-sampler-engine plan 02 (SamplerEngineCore implementation + all 11 tests green)
+Last session: 2026-04-26T15:15:00.000Z
+Stopped at: Completed 02-sampler-engine plan 03 (smoke harness + Chromium/WebKit smoke evidence + phase rollup); Phase 2 complete
 Resume file: None

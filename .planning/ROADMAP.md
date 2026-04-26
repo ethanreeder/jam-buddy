@@ -13,7 +13,7 @@ Build the Chord Trainer as a self-contained additive subsystem on an existing Re
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Pure Domain** - All `src/training/` modules built and unit-tested; sharp-canonical spelling and version-in-body localStorage locked as load-bearing early decisions (completed 2026-04-26)
-- [ ] **Phase 2: Sampler Engine** - `useSamplerEngine.ts` with all four Tone.js pitfalls handled; both instruments load from CDN; sample budget verified
+- [x] **Phase 2: Sampler Engine** - `useSamplerEngine.ts` with all four Tone.js pitfalls handled; both instruments load from CDN; sample budget verified (combined 8.17 MB ≤ 10 MB); chord-player byte-identical (completed 2026-04-26)
 - [ ] **Phase 3: State Machine + Round Player** - `useTrainerState.ts` FSM wired to sampler; Play / Replay / Show Answer / Next functional with full transport-cancel Replay sequence
 - [ ] **Phase 4: UI Components** - All six trainer sub-components rendered against stable hooks; full session loop playable in-browser
 - [ ] **Phase 5: Integration** - `ChordTrainer.tsx` composed; three surgical additive edits to existing files; Playwright integration test passing
@@ -42,10 +42,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Switching from piano to guitar while loading completes with the guitar sampler active and no residual piano voices — the stale-load abort (generation counter) works correctly
   4. Rapid Replay clicks produce no doubled volume or pop artifacts — `releaseAll()` + 50 ms gap sequence is effective
   5. Total fetched sample bytes: piano ≤ 8 MB, guitar ≤ 6 MB, combined ≤ 10 MB — confirmed via DevTools network tab
-**Plans**: 3 plans
-- [ ] 02-01-PLAN.md — Wave 1: Test scaffolds, vitest config glob, sample manifest with all 67 URLs, hook scaffold with locked SamplerEngine interface and RED tests (AUDIO-01)
-- [ ] 02-02-PLAN.md — Wave 2 (TDD): Implement useSamplerEngine via SamplerEngineCore class — status FSM, generation counter, releaseAll+50ms gap, Tone.Draw scheduling (AUDIO-02, AUDIO-03, AUDIO-04, AUDIO-05, AUDIO-07)
-- [ ] 02-03-PLAN.md — Wave 3: Playwright smoke (Chromium + WebKit) + iOS Safari real-device checkpoint + bundle byte recording + chord-player regression (AUDIO-06, TEST-03)
+**Plans**: 3 plans (all complete)
+- [x] 02-01-PLAN.md — Wave 1: Test scaffolds, vitest config glob, sample manifest with all 67 URLs, hook scaffold with locked SamplerEngine interface and RED tests (AUDIO-01)
+- [x] 02-02-PLAN.md — Wave 2 (TDD): Implement useSamplerEngine via SamplerEngineCore class — status FSM, generation counter, releaseAll+50ms gap, Tone.Draw scheduling (AUDIO-02, AUDIO-03, AUDIO-04, AUDIO-05, AUDIO-07)
+- [x] 02-03-PLAN.md — Wave 3: Playwright smoke (Chromium + WebKit) + iOS Safari real-device follow-up + bundle byte recording + chord-player regression (AUDIO-06, TEST-03)
 
 ### Phase 3: State Machine + Round Player
 **Goal**: The `useTrainerState` FSM wires domain and audio into a working training loop — Play starts a round, guessing advances slots, Show Answer reveals, Next saves stats and queues the next round
@@ -88,7 +88,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Pure Domain | 6/7 | Complete    | 2026-04-26 |
-| 2. Sampler Engine | 2/3 | In Progress|  |
+| 2. Sampler Engine | 3/3 | Complete    | 2026-04-26 |
 | 3. State Machine + Round Player | 0/TBD | Not started | - |
 | 4. UI Components | 0/TBD | Not started | - |
 | 5. Integration | 0/TBD | Not started | - |

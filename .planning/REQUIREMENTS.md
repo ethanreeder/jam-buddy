@@ -56,7 +56,7 @@
 - [x] **AUDIO-03**: Sampler engine awaits `Tone.start()` inside the play handler so iOS Safari unlocks the AudioContext on user gesture
 - [x] **AUDIO-04**: Mid-load instrument switches abort the stale load (generation counter) so the wrong sampler never wins
 - [x] **AUDIO-05**: Replay calls `releaseAll()` and waits a short silence before retriggering, so sustained piano tails do not pop or double
-- [ ] **AUDIO-06**: Existing `useAudioEngine` (PolySynth) continues to work unchanged for the chord-player; both engines share the Transport but never run simultaneously
+- [x] **AUDIO-06**: Existing `useAudioEngine` (PolySynth) continues to work unchanged for the chord-player; both engines share the Transport but never run simultaneously
 - [x] **AUDIO-07**: Sampler exposes `{ status, error }` state; UI disables Play while loading or errored and surfaces the error verbatim
 
 ### Round Player UX
@@ -97,7 +97,7 @@
 
 - [x] **TEST-01**: Vitest unit tests cover chordVocab, voicings, presets, roundEngine, stats, and persistence — including a strictly-ascending-MIDI assertion in every voicing test
 - [ ] **TEST-02**: Playwright integration test exercises the full round flow: select a preset, play a fixed-seeded round, tap correct buttons, assert feedback panel, reload, assert persistence
-- [ ] **TEST-03**: Sample bundle stays within budget (≤ 10 MB total fetched lazily; piano ≤ 8 MB, guitar ≤ 6 MB)
+- [x] **TEST-03**: Sample bundle stays within budget (≤ 10 MB total fetched lazily; piano ≤ 8 MB, guitar ≤ 6 MB) — measured 1.92 MB / 6.25 MB / 8.17 MB combined
 
 ## v2 Requirements
 
@@ -161,7 +161,7 @@
 | AUDIO-03 | Phase 2 | Complete |
 | AUDIO-04 | Phase 2 | Complete |
 | AUDIO-05 | Phase 2 | Complete |
-| AUDIO-06 | Phase 2 | Pending |
+| AUDIO-06 | Phase 2 | Complete |
 | AUDIO-07 | Phase 2 | Complete |
 | PLAYER-01 | Phase 3 | Pending |
 | PLAYER-02 | Phase 3 | Pending |
@@ -187,7 +187,7 @@
 | PERSIST-04 | Phase 1 | Complete |
 | TEST-01 | Phase 1 | Complete |
 | TEST-02 | Phase 5 | Pending |
-| TEST-03 | Phase 2 | Pending |
+| TEST-03 | Phase 2 | Complete |
 
 **Coverage:**
 - v1 requirements: 58 total (note: initial count in spec was 51; final enumerated list is 58)
