@@ -15,6 +15,33 @@ import {
 
 type QIPair = { quality: Quality; inversion: Inversion }
 
+/**
+ * Map each quality to a compatible degree for use in parameterized tests.
+ * Must be a degree that DEGREE_ALLOWED_QUALITIES accepts for this quality.
+ */
+const QUALITY_TEST_DEGREE: Record<Quality, string> = {
+  // Major-context qualities → degree I
+  maj:        'I',
+  maj7:       'I',
+  dom7:       'V',
+  dom7sus4:   'I',
+  sus2:       'I',
+  sus4:       'I',
+  add9:       'I',
+  maj9:       'I',
+  dom9:       'V',
+  dom13:      'V',
+  aug:        'I',
+  // Minor-context qualities → degree ii
+  min:        'ii',
+  min7:       'ii',
+  m7b5:       'ii',
+  min9:       'ii',
+  // Diminished qualities → degree vii°
+  dim:        'vii°',
+  dim7:       'vii°',
+}
+
 const QUALITY_INVERSION_PAIRS: QIPair[] = []
 for (const q of Object.keys(MAX_INVERSION) as Quality[]) {
   const maxInv = MAX_INVERSION[q]
@@ -38,7 +65,8 @@ describe('TC-VOICE-01: voicePianoChord is strictly ascending in MIDI for all qua
   it.each(QUALITY_INVERSION_PAIRS)(
     'piano quality=$quality inversion=$inversion',
     ({ quality, inversion }) => {
-      const pitches = voicePianoChord({ degree: 'I', quality, inversion }, 'C', 3)
+      const degree = QUALITY_TEST_DEGREE[quality] as Parameters<typeof voicePianoChord>[0]['degree']
+      const pitches = voicePianoChord({ degree, quality, inversion }, 'C', 3)
       assertStrictlyAscending(pitches, `piano C key quality=${quality} inv=${inversion}`)
     }
   )
@@ -100,8 +128,9 @@ describe('TC-VOICE-05: voiceGuitarChord is strictly ascending in MIDI for all qu
   it.each(QUALITY_INVERSION_PAIRS)(
     'guitar quality=$quality inversion=$inversion',
     ({ quality, inversion }) => {
+      const degree = QUALITY_TEST_DEGREE[quality] as Parameters<typeof voiceGuitarChord>[0]['degree']
       for (const key of GUITAR_TEST_KEYS) {
-        const pitches = voiceGuitarChord({ degree: 'I', quality, inversion }, key)
+        const pitches = voiceGuitarChord({ degree, quality, inversion }, key)
         assertStrictlyAscending(pitches, `guitar key=${key} quality=${quality} inv=${inversion}`)
       }
     }
@@ -114,8 +143,9 @@ describe('TC-VOICE-06: voiceGuitarChord MIDI values stay within [40..69]', () =>
   it.each(QUALITY_INVERSION_PAIRS)(
     'guitar range quality=$quality inversion=$inversion',
     ({ quality, inversion }) => {
+      const degree = QUALITY_TEST_DEGREE[quality] as Parameters<typeof voiceGuitarChord>[0]['degree']
       for (const key of GUITAR_TEST_KEYS) {
-        const pitches = voiceGuitarChord({ degree: 'I', quality, inversion }, key)
+        const pitches = voiceGuitarChord({ degree, quality, inversion }, key)
         const midis = pitches.map(pitchToMidi)
         expect(Math.min(...midis), `key=${key} quality=${quality} inv=${inversion}: min midi`).toBeGreaterThanOrEqual(40)
         expect(Math.max(...midis), `key=${key} quality=${quality} inv=${inversion}: max midi`).toBeLessThanOrEqual(69)
