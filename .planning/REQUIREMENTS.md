@@ -30,7 +30,7 @@
 - [x] **PRESET-02**: User can apply the computed "Drill weak chords" preset (auto-built from current stats)
 - [x] **PRESET-03**: Clicking a preset replaces the current toggled set by default; modifier-click stacks/adds to the current set
 - [x] **PRESET-04**: User can toggle any individual chord/quality/inversion combination on or off via the chord-set panel
-- [ ] **PRESET-05**: Toggled set persists across reloads
+- [x] **PRESET-05**: Toggled set persists across reloads
 
 ### Round Controls
 
@@ -88,10 +88,10 @@
 
 ### Persistence
 
-- [ ] **PERSIST-01**: Trainer prefs (toggled set, instrument, tonic mode, key mode, fixed key, length, tempo, adaptive flag, start-on-tonic flag) survive page reload via localStorage
-- [ ] **PERSIST-02**: Stats survive page reload via localStorage
-- [ ] **PERSIST-03**: Stored data carries a `version` field inside the JSON body (storage key is stable as `jam-buddy.trainer`); a version mismatch resets to empty with a console warning, no migrations at v1
-- [ ] **PERSIST-04**: A JSON-parse error or quota error resets to empty with a console warning rather than crashing the app
+- [x] **PERSIST-01**: Trainer prefs (toggled set, instrument, tonic mode, key mode, fixed key, length, tempo, adaptive flag, start-on-tonic flag) survive page reload via localStorage
+- [x] **PERSIST-02**: Stats survive page reload via localStorage
+- [x] **PERSIST-03**: Stored data carries a `version` field inside the JSON body (storage key is stable as `jam-buddy.trainer`); a version mismatch resets to empty with a console warning, no migrations at v1
+- [x] **PERSIST-04**: A JSON-parse error or quota error resets to empty with a console warning rather than crashing the app
 
 ### Quality & Validation
 
@@ -144,7 +144,7 @@
 | PRESET-02 | Phase 1 | Complete |
 | PRESET-03 | Phase 1 | Complete |
 | PRESET-04 | Phase 1 | Complete |
-| PRESET-05 | Phase 1 | Pending |
+| PRESET-05 | Phase 1 | Complete |
 | CTRL-01 | Phase 3 | Pending |
 | CTRL-02 | Phase 3 | Pending |
 | CTRL-03 | Phase 3 | Pending |
@@ -181,10 +181,10 @@
 | STATS-04 | Phase 1 | Complete |
 | STATS-05 | Phase 4 | Pending |
 | STATS-06 | Phase 1 | Pending |
-| PERSIST-01 | Phase 1 | Pending |
-| PERSIST-02 | Phase 1 | Pending |
-| PERSIST-03 | Phase 1 | Pending |
-| PERSIST-04 | Phase 1 | Pending |
+| PERSIST-01 | Phase 1 | Complete |
+| PERSIST-02 | Phase 1 | Complete |
+| PERSIST-03 | Phase 1 | Complete |
+| PERSIST-04 | Phase 1 | Complete |
 | TEST-01 | Phase 1 | Complete |
 | TEST-02 | Phase 5 | Pending |
 | TEST-03 | Phase 2 | Pending |

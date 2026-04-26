@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: planning
-stopped_at: Completed 01-pure-domain plan 04 (PRESETS ladder data)
-last_updated: "2026-04-26T04:46:58.927Z"
+stopped_at: Completed 01-pure-domain plan 06 (persistence full implementation)
+last_updated: "2026-04-26T04:48:00.983Z"
 last_activity: 2026-04-25 — Roadmap created; all 58 v1 requirements mapped to 5 phases
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 7
-  completed_plans: 4
+  completed_plans: 5
   percent: 14
 ---
 
@@ -54,6 +54,7 @@ Progress: [█░░░░░░░░░] 14%
 | Phase 01-pure-domain P02 | 3 | 2 tasks | 2 files |
 | Phase 01-pure-domain P05 | 139 | 2 tasks | 2 files |
 | Phase 01-pure-domain P04 | 4 | 2 tasks | 2 files |
+| Phase 01-pure-domain P06 | 8 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -77,6 +78,7 @@ Recent decisions affecting current work:
 - [Phase 01-pure-domain]: stats ring buffer uses slice(-(N-1))+append — no aliasing of input arrays; pure by construction
 - [Phase 01-pure-domain]: Rung 4 (Full Major Diatonic) adds I/maj/1 (tonic 1st inversion) as new chord to satisfy ladder property — all plain triads were present in Rung 3
 - [Phase 01-pure-domain]: TC-PRESET-05 ladder check compares each rung against its immediately preceding rung only, not the full accumulated set — rungs are progressive not strictly cumulative
+- [Phase 01-pure-domain]: STORAGE_KEY = 'jam-buddy.trainer' (no version in key); version:1 inside JSON body; parse() throws on corrupt JSON — wrapper catches; Pick<Storage> injection for node-env tests
 
 ### Pending Todos
 
@@ -88,6 +90,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-26T04:46:58.925Z
-Stopped at: Completed 01-pure-domain plan 04 (PRESETS ladder data)
+Last session: 2026-04-26T04:48:00.981Z
+Stopped at: Completed 01-pure-domain plan 06 (persistence full implementation)
 Resume file: None
