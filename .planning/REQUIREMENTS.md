@@ -20,9 +20,9 @@
 
 ### Voicings
 
-- [ ] **VOICE-01**: Piano voicings stack notes from the bass pitch upward according to the inversion
-- [ ] **VOICE-02**: Guitar voicings use idiomatic recipes per `(quality, inversion)` (e.g. open C major → E2-C3-E3-G3-C4-E4)
-- [ ] **VOICE-03**: Guitar voicings stay within the available sample range (A2–A4 natural) so pitch-shifting artifacts never ship
+- [x] **VOICE-01**: Piano voicings stack notes from the bass pitch upward according to the inversion
+- [x] **VOICE-02**: Guitar voicings use idiomatic recipes per `(quality, inversion)` (e.g. open C major → E2-C3-E3-G3-C4-E4)
+- [x] **VOICE-03**: Guitar voicings stay within the available sample range (A2–A4 natural) so pitch-shifting artifacts never ship
 
 ### Presets & Chord-Set Selection
 
@@ -137,9 +137,9 @@
 | VOCAB-03 | Phase 1 | Complete |
 | VOCAB-04 | Phase 1 | Complete |
 | VOCAB-05 | Phase 1 | Complete |
-| VOICE-01 | Phase 1 | Pending |
-| VOICE-02 | Phase 1 | Pending |
-| VOICE-03 | Phase 1 | Pending |
+| VOICE-01 | Phase 1 | Complete |
+| VOICE-02 | Phase 1 | Complete |
+| VOICE-03 | Phase 1 | Complete |
 | PRESET-01 | Phase 1 | Complete |
 | PRESET-02 | Phase 1 | Complete |
 | PRESET-03 | Phase 1 | Complete |
