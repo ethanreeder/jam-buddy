@@ -44,10 +44,10 @@
 
 ### Round Engine
 
-- [ ] **ROUND-01**: Each round generates N chords drawn from the toggled set (N = configured length)
-- [ ] **ROUND-02**: First chord is random unless start-on-tonic is enabled
-- [ ] **ROUND-03**: Repeated chords (including adjacent) are allowed
-- [ ] **ROUND-04**: Round resolves to a concrete key per the key-mode setting
+- [x] **ROUND-01**: Each round generates N chords drawn from the toggled set (N = configured length)
+- [x] **ROUND-02**: First chord is random unless start-on-tonic is enabled
+- [x] **ROUND-03**: Repeated chords (including adjacent) are allowed
+- [x] **ROUND-04**: Round resolves to a concrete key per the key-mode setting
 
 ### Sampler Engine
 
@@ -84,7 +84,7 @@
 - [x] **STATS-03**: Stats track total exposures, total correct, and a 20-entry rolling buffer of recent outcomes per chord
 - [x] **STATS-04**: A chord is classified "weak" only if rolling-window accuracy is below 75% AND the chord has at least 8 exposures
 - [ ] **STATS-05**: User can view a stats panel with per-chord accuracy and a weak-chords list
-- [ ] **STATS-06**: Adaptive weighting (when toggled on) biases round generation toward chords flagged weak
+- [x] **STATS-06**: Adaptive weighting (when toggled on) biases round generation toward chords flagged weak
 
 ### Persistence
 
@@ -152,10 +152,10 @@
 | CTRL-05 | Phase 3 | Pending |
 | CTRL-06 | Phase 3 | Pending |
 | CTRL-07 | Phase 3 | Pending |
-| ROUND-01 | Phase 1 | Pending |
-| ROUND-02 | Phase 1 | Pending |
-| ROUND-03 | Phase 1 | Pending |
-| ROUND-04 | Phase 1 | Pending |
+| ROUND-01 | Phase 1 | Complete |
+| ROUND-02 | Phase 1 | Complete |
+| ROUND-03 | Phase 1 | Complete |
+| ROUND-04 | Phase 1 | Complete |
 | AUDIO-01 | Phase 2 | Pending |
 | AUDIO-02 | Phase 2 | Pending |
 | AUDIO-03 | Phase 2 | Pending |
@@ -180,7 +180,7 @@
 | STATS-03 | Phase 1 | Complete |
 | STATS-04 | Phase 1 | Complete |
 | STATS-05 | Phase 4 | Pending |
-| STATS-06 | Phase 1 | Pending |
+| STATS-06 | Phase 1 | Complete |
 | PERSIST-01 | Phase 1 | Complete |
 | PERSIST-02 | Phase 1 | Complete |
 | PERSIST-03 | Phase 1 | Complete |
