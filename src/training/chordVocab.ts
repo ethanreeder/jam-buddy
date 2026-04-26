@@ -326,3 +326,47 @@ export function chordIntervalsFromRoot(quality: Quality, inversion: Inversion): 
   const bass = ascending[0]
   return ascending.map(v => v - bass)
 }
+
+// ─── Stable runtime ordering (plan 04-03) ─────────────────────────────────────
+
+/**
+ * Stable runtime order of DegreeSymbol values, matching the union declaration
+ * in this file. AnswerGrid + ChordSetPanel use this as the canonical sort
+ * precedence for chord rendering. MUST stay in lockstep with the DegreeSymbol
+ * union order above.
+ */
+export const DEGREE_ORDER: readonly DegreeSymbol[] = [
+  'I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°',
+  'i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII',
+  'bII', 'bIII', 'bVI', 'bVII',
+  '#iv°',
+  'V/ii', 'V/iii', 'V/IV', 'V/V', 'V/vi',
+] as const
+
+/**
+ * Stable runtime order of Quality values, matching the union declaration.
+ * Used by compareChords as the secondary sort key.
+ */
+export const QUALITY_ORDER: readonly Quality[] = [
+  'maj', 'min', 'dim', 'aug',
+  'maj7', 'min7', 'dom7', 'm7b5', 'dim7',
+  'maj9', 'min9', 'dom9', 'dom13',
+  'sus2', 'sus4', 'add9', 'dom7sus4',
+] as const
+
+/**
+ * Strict-weak ordering on chords:
+ *   degree precedence → quality precedence → inversion ascending.
+ *
+ * Returns 0 only when a and b are identical by (degree, quality, inversion).
+ * Used by AnswerGrid to render chord buttons in stable, predictable order.
+ */
+export function compareChords(a: Chord, b: Chord): number {
+  const dA = DEGREE_ORDER.indexOf(a.degree)
+  const dB = DEGREE_ORDER.indexOf(b.degree)
+  if (dA !== dB) return dA - dB
+  const qA = QUALITY_ORDER.indexOf(a.quality)
+  const qB = QUALITY_ORDER.indexOf(b.quality)
+  if (qA !== qB) return qA - qB
+  return a.inversion - b.inversion
+}
