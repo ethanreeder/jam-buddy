@@ -95,7 +95,7 @@
 
 ### Quality & Validation
 
-- [ ] **TEST-01**: Vitest unit tests cover chordVocab, voicings, presets, roundEngine, stats, and persistence — including a strictly-ascending-MIDI assertion in every voicing test
+- [x] **TEST-01**: Vitest unit tests cover chordVocab, voicings, presets, roundEngine, stats, and persistence — including a strictly-ascending-MIDI assertion in every voicing test
 - [ ] **TEST-02**: Playwright integration test exercises the full round flow: select a preset, play a fixed-seeded round, tap correct buttons, assert feedback panel, reload, assert persistence
 - [ ] **TEST-03**: Sample bundle stays within budget (≤ 10 MB total fetched lazily; piano ≤ 8 MB, guitar ≤ 6 MB)
 
@@ -185,7 +185,7 @@
 | PERSIST-02 | Phase 1 | Pending |
 | PERSIST-03 | Phase 1 | Pending |
 | PERSIST-04 | Phase 1 | Pending |
-| TEST-01 | Phase 1 | Pending |
+| TEST-01 | Phase 1 | Complete |
 | TEST-02 | Phase 5 | Pending |
 | TEST-03 | Phase 2 | Pending |
 
