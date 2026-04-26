@@ -30,3 +30,15 @@ Items discovered during execution that are out of scope for the current task.
 
 **Recommended follow-up:** A Phase 5 polish slot could split tsconfig into app + test variants (separate `types: ["node"]` for tests), update mocks to use `as unknown as TransportClass` casts, drop unused imports, and migrate `SpyInstance` to `MockInstance` (Vitest 4 rename).
 
+## `npm run build` exits non-zero (tsc-b reports pre-existing errors)
+
+**Discovered during:** Plan 04-01 Task 3 (verifying `dist/trainer-smoke.html` is emitted)
+
+**Issue:** The `npm run build` script is `tsc -b && vite build`. The pre-existing tsc errors above cause `tsc -b` to exit 2, which short-circuits the script and prevents `vite build` from running. **Confirmed pre-existing** — running `git stash && rm -rf node_modules/.tmp && npm run build` on the parent commit (`146d261`, before any Plan 04-01 changes) also yields exit 2 with the same error set.
+
+**Workaround used for verification:** Ran `npx vite build` directly (bypassing the broken tsc step). Exit 0; `dist/trainer-smoke.html` (0.52 KB) emitted alongside `dist/smoke.html` and `dist/index.html`. Confirms the new vite multi-page entry is wired correctly. The plan's verification artifact (`dist/trainer-smoke.html` exists) is satisfied; the `npm run build` umbrella script's failure is unrelated to Phase 4 work.
+
+**Out of scope reason:** Locked-files invariant (`useTrainerState.ts` byte-identical) prevents fixing the TS6133 `_exhaustive` error inline. The other tsc errors are in test files outside Phase 4's scope. Fixing the build pipeline is a Phase 5 polish concern.
+
+**Recommended follow-up:** Either (a) loosen `tsconfig.app.json` to exclude test files from the production tsc-b cycle (move tests to a separate tsconfig.test.json), or (b) replace the `_exhaustive: never` sentinel in `useTrainerState.ts` with `assertNever(action)` from a util that consumes the value. Either approach unblocks `npm run build`.
+

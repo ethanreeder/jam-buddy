@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: planning
-stopped_at: Completed 03-state-machine-round-player plan 02 (TrainerCore + useTrainer composition hook; CTRL-01..07, PLAYER-01/02/04/05 covered; 413/413 tests passing)
-last_updated: "2026-04-26T23:11:46.642Z"
-last_activity: 2026-04-26 — Plan 03-02 complete; 42-case TrainerCore test suite green; 413/413 full suite passing; AUDIO-06 invariant holds
+stopped_at: Completed 04-ui-components plan 01 (Vitest projects[] migration + RTL/jsdom devDeps + useKeyboardShortcuts + isSafari + trainer-smoke placeholder; 424/424 tests passing)
+last_updated: "2026-04-26T23:49:08.238Z"
+last_activity: 2026-04-26 — Plan 04-01 complete; Vitest projects[] migration + RTL/jsdom devDeps + useKeyboardShortcuts + isSafari + trainer-smoke placeholder; 424/424 tests passing; AUDIO-06 invariant holds
 progress:
   total_phases: 5
   completed_phases: 3
-  total_plans: 12
-  completed_plans: 13
-  percent: 60
+  total_plans: 17
+  completed_plans: 14
+  percent: 82
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-25)
 
 **Core value:** The user can build instantaneous chord-recognition skill through unlimited self-paced reps, with a chord vocabulary that scales from triads to sus/9/13/m7b5/dim7 and supports inversions — using real instrument samples (piano default, guitar selectable).
-**Current focus:** Phase 3 — State Machine + Round Player (Phase 2 complete)
+**Current focus:** Phase 4 — UI Components (Plan 04-01 test infra + scaffolds complete)
 
 ## Current Position
 
-Phase: 3 of 5 (State Machine + Round Player — all plans complete; ready for /gsd:verify-work)
-Plan: 2 of 2 in Phase 3 (Plan 03-02 complete — TrainerCore + useTrainer composition hook)
-Status: Phase 3 implementation complete — all 11 covered requirements green; ready for verification gate then Phase 4 planning
-Last activity: 2026-04-26 — Plan 03-02 complete; 42-case TrainerCore test suite green; 413/413 full suite passing; AUDIO-06 invariant holds
+Phase: 4 of 5 (UI Components — Plan 04-01 of 5 complete)
+Plan: 2 of 5 in Phase 4 (next up: Plan 04-02 leaf components — RoundPlayer, AnswerGrid, FeedbackPanel, StatsView)
+Status: Plan 04-01 complete — Vitest 4 projects[] (unit/node + component/jsdom), RTL/jsdom devDeps, useKeyboardShortcuts hook, isSafari helper, trainer-smoke placeholder harness; 424/424 tests passing; AUDIO-06 invariant intact
+Last activity: 2026-04-26 — Plan 04-01 complete; Vitest projects[] migration + RTL/jsdom devDeps + useKeyboardShortcuts + isSafari + trainer-smoke placeholder; 424/424 tests passing; AUDIO-06 invariant holds
 
-Progress: [██████░░░░] 60%
+Progress: [████████░░] 82%
 
 ## Performance Metrics
 
@@ -62,6 +62,7 @@ Progress: [██████░░░░] 60%
 | Phase 02-sampler-engine P03 | 25 | 1 task (auto, smoke session) + phase rollup | 10 files |
 | Phase 03-state-machine-round-player P01 | 3 min | 2 tasks | 2 files |
 | Phase 03-state-machine-round-player P02 | 11 min | 3 tasks | 2 files |
+| Phase 04-ui-components P01 | 6 min | 4 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -105,6 +106,10 @@ Recent decisions affecting current work:
 - [Phase 03-state-machine-round-player]: Lazy-then-eager loadInstrument resolves CONTEXT open question — first play() loads if status==='idle' (preserves AUDIO-02); subsequent prefs.instrument changes load eagerly via React adapter useEffect once an instrument has loaded
 - [Phase 03-state-machine-round-player]: 1500ms wrong-attempt CLEAR_WRONG delay locked as TrainerCore.WRONG_CLEAR_DELAY_MS; timer cleared on next guess(), next(), and dispose() (Pitfall 3 leak guard)
 - [Phase 03-state-machine-round-player]: computePreviewNotes synthesizes octave-up root for piano triad (3-voice voicing) so 'chord' tonic preview is always 4 notes regardless of instrument — discovered as Rule-1 deviation during GREEN B
+- [Phase 04-ui-components]: Vitest 4 projects[] config (unit/node + component/jsdom) with extension-based glob split (.test.ts vs .test.tsx) — coverage stays at root because per-project coverage isn't supported in Vitest 4
+- [Phase 04-ui-components]: useKeyboardShortcuts uses handler-ref pattern (useRef + assign on every render) to prevent stale-closure bugs; INPUT/TEXTAREA/SELECT/contenteditable suppression matches ChordPlayer.tsx convention
+- [Phase 04-ui-components]: Trainer-smoke harness scaffolded with placeholder mount in plan 04-01; ChordTrainer wiring deferred to plan 04-04 per phase plan — keeps 04-01 a strict infra plan
+- [Phase 04-ui-components]: Pre-existing peer-dep (vite 8 vs @tailwindcss/vite ^7) and pre-existing tsc-b errors logged in deferred-items.md; locked-files invariant prevented inline fixes for the _exhaustive: never sentinel in useTrainerState.ts
 
 ### Pending Todos
 
@@ -121,6 +126,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-04-26T23:05:23.987Z
-Stopped at: Completed 03-state-machine-round-player plan 02 (TrainerCore + useTrainer composition hook; CTRL-01..07, PLAYER-01/02/04/05 covered; 413/413 tests passing)
+Last session: 2026-04-26T23:49:08.235Z
+Stopped at: Completed 04-ui-components plan 01 (Vitest projects[] migration + RTL/jsdom devDeps + useKeyboardShortcuts + isSafari + trainer-smoke placeholder; 424/424 tests passing)
 Resume file: None
