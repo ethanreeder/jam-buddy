@@ -130,13 +130,70 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (filled by roadmapper) | — | Pending |
+| MODE-01 | Phase 5 | Pending |
+| MODE-02 | Phase 5 | Pending |
+| VOCAB-01 | Phase 1 | Pending |
+| VOCAB-02 | Phase 1 | Pending |
+| VOCAB-03 | Phase 1 | Pending |
+| VOCAB-04 | Phase 1 | Pending |
+| VOCAB-05 | Phase 1 | Pending |
+| VOICE-01 | Phase 1 | Pending |
+| VOICE-02 | Phase 1 | Pending |
+| VOICE-03 | Phase 1 | Pending |
+| PRESET-01 | Phase 1 | Pending |
+| PRESET-02 | Phase 1 | Pending |
+| PRESET-03 | Phase 1 | Pending |
+| PRESET-04 | Phase 1 | Pending |
+| PRESET-05 | Phase 1 | Pending |
+| CTRL-01 | Phase 3 | Pending |
+| CTRL-02 | Phase 3 | Pending |
+| CTRL-03 | Phase 3 | Pending |
+| CTRL-04 | Phase 3 | Pending |
+| CTRL-05 | Phase 3 | Pending |
+| CTRL-06 | Phase 3 | Pending |
+| CTRL-07 | Phase 3 | Pending |
+| ROUND-01 | Phase 1 | Pending |
+| ROUND-02 | Phase 1 | Pending |
+| ROUND-03 | Phase 1 | Pending |
+| ROUND-04 | Phase 1 | Pending |
+| AUDIO-01 | Phase 2 | Pending |
+| AUDIO-02 | Phase 2 | Pending |
+| AUDIO-03 | Phase 2 | Pending |
+| AUDIO-04 | Phase 2 | Pending |
+| AUDIO-05 | Phase 2 | Pending |
+| AUDIO-06 | Phase 2 | Pending |
+| AUDIO-07 | Phase 2 | Pending |
+| PLAYER-01 | Phase 3 | Pending |
+| PLAYER-02 | Phase 3 | Pending |
+| PLAYER-03 | Phase 3 | Pending |
+| PLAYER-04 | Phase 3 | Pending |
+| PLAYER-05 | Phase 3 | Pending |
+| ANSWER-01 | Phase 4 | Pending |
+| ANSWER-02 | Phase 4 | Pending |
+| ANSWER-03 | Phase 4 | Pending |
+| ANSWER-04 | Phase 4 | Pending |
+| ANSWER-05 | Phase 4 | Pending |
+| ANSWER-06 | Phase 4 | Pending |
+| ANSWER-07 | Phase 4 | Pending |
+| STATS-01 | Phase 1 | Pending |
+| STATS-02 | Phase 1 | Pending |
+| STATS-03 | Phase 1 | Pending |
+| STATS-04 | Phase 1 | Pending |
+| STATS-05 | Phase 4 | Pending |
+| STATS-06 | Phase 1 | Pending |
+| PERSIST-01 | Phase 1 | Pending |
+| PERSIST-02 | Phase 1 | Pending |
+| PERSIST-03 | Phase 1 | Pending |
+| PERSIST-04 | Phase 1 | Pending |
+| TEST-01 | Phase 1 | Pending |
+| TEST-02 | Phase 5 | Pending |
+| TEST-03 | Phase 2 | Pending |
 
 **Coverage:**
-- v1 requirements: 51 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 51 ⚠️
+- v1 requirements: 58 total (note: initial count in spec was 51; final enumerated list is 58)
+- Mapped to phases: 58 ✓
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-04-25*
-*Last updated: 2026-04-25 after initial definition*
+*Last updated: 2026-04-25 after roadmap creation — traceability complete*
