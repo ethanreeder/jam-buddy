@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  Jam Buddy — Smoke Harness reference copy.
+
+  This file documents the smoke verification surface for Phase 2.
+  The LIVE harness is `/smoke.html` at the project root, served by Vite
+  dev server (configured as a multi-page input in vite.config.ts) and
+  driven by `src/smoke-entry.tsx` which mounts a SmokeHarness React
+  component that:
+    - Calls useSamplerEngine()
+    - Exposes window.__sampler with { load, playOne, playProgression,
+      replay, snapshot, toneState }
+    - Renders Load Piano / Load Guitar / Play Chord / Replay Progression buttons
+    - Displays status, currentInstrument, error, Tone.context.state in DOM
+
+  How to reproduce the smoke:
+    1. npm run dev
+    2. Open http://localhost:5173/smoke.html in a real browser
+    3. (Or) node scripts/smoke-test.mjs — drives Chromium + WebKit via Playwright
+
+  This file is preserved as a regression artifact for later phases.
+  Phase 5 may wire the production Sidebar entry; this harness stays
+  available as a low-cost smoke surface for Phase 3+ regression checks.
+
+  Window globals exposed by /smoke.html (verbatim from src/smoke-entry.tsx):
+    window.__sampler.load(instrument: 'piano' | 'guitar'): Promise<void>
+    window.__sampler.playOne(): void                  // C major triad
+    window.__sampler.playProgression(): Promise<void> // I-IV-V-I @ 120 BPM
+    window.__sampler.replay(): Promise<void>          // alias of playProgression
+    window.__sampler.snapshot(): { status, error, currentInstrument }
+    window.__sampler.toneState(): string              // Tone.context.state
+
+  See src/smoke-entry.tsx for the full implementation.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jam Buddy — Smoke Harness (reference)</title>
+  </head>
+  <body>
+    <div id="smoke-root"></div>
+    <!--
+      The live entry point lives at /smoke.html (project root) and loads
+      /src/smoke-entry.tsx. This .planning copy is documentation only —
+      it documents the smoke surface in the phase artifacts directory.
+    -->
+    <script type="module" src="/src/smoke-entry.tsx"></script>
+  </body>
+</html>
