@@ -12,7 +12,7 @@ Build the Chord Trainer as a self-contained additive subsystem on an existing Re
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Pure Domain** - All `src/training/` modules built and unit-tested; sharp-canonical spelling and version-in-body localStorage locked as load-bearing early decisions
+- [x] **Phase 1: Pure Domain** - All `src/training/` modules built and unit-tested; sharp-canonical spelling and version-in-body localStorage locked as load-bearing early decisions (completed 2026-04-26)
 - [ ] **Phase 2: Sampler Engine** - `useSamplerEngine.ts` with all four Tone.js pitfalls handled; both instruments load from CDN; sample budget verified
 - [ ] **Phase 3: State Machine + Round Player** - `useTrainerState.ts` FSM wired to sampler; Play / Replay / Show Answer / Next functional with full transport-cancel Replay sequence
 - [ ] **Phase 4: UI Components** - All six trainer sub-components rendered against stable hooks; full session loop playable in-browser
@@ -84,7 +84,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Pure Domain | 6/7 | In Progress|  |
+| 1. Pure Domain | 6/7 | Complete    | 2026-04-26 |
 | 2. Sampler Engine | 0/TBD | Not started | - |
 | 3. State Machine + Round Player | 0/TBD | Not started | - |
 | 4. UI Components | 0/TBD | Not started | - |
