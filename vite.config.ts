@@ -13,6 +13,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         smoke: resolve(__dirname, 'smoke.html'),
+        trainerSmoke: resolve(__dirname, 'trainer-smoke.html'),
       },
     },
   },
