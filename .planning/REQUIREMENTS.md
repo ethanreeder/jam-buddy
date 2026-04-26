@@ -26,10 +26,10 @@
 
 ### Presets & Chord-Set Selection
 
-- [ ] **PRESET-01**: User can apply any of 12 preset chord-set rungs (Pop Foundations, Pop Core, Pop Complete, Full Major Diatonic, Minor Key Diatonic, Diatonic 7ths, Dominant Family, Suspended & Add, Borrowed (parallel minor), Secondary Dominants, Diminished Family, Modal Color)
-- [ ] **PRESET-02**: User can apply the computed "Drill weak chords" preset (auto-built from current stats)
-- [ ] **PRESET-03**: Clicking a preset replaces the current toggled set by default; modifier-click stacks/adds to the current set
-- [ ] **PRESET-04**: User can toggle any individual chord/quality/inversion combination on or off via the chord-set panel
+- [x] **PRESET-01**: User can apply any of 12 preset chord-set rungs (Pop Foundations, Pop Core, Pop Complete, Full Major Diatonic, Minor Key Diatonic, Diatonic 7ths, Dominant Family, Suspended & Add, Borrowed (parallel minor), Secondary Dominants, Diminished Family, Modal Color)
+- [x] **PRESET-02**: User can apply the computed "Drill weak chords" preset (auto-built from current stats)
+- [x] **PRESET-03**: Clicking a preset replaces the current toggled set by default; modifier-click stacks/adds to the current set
+- [x] **PRESET-04**: User can toggle any individual chord/quality/inversion combination on or off via the chord-set panel
 - [ ] **PRESET-05**: Toggled set persists across reloads
 
 ### Round Controls
@@ -140,10 +140,10 @@
 | VOICE-01 | Phase 1 | Pending |
 | VOICE-02 | Phase 1 | Pending |
 | VOICE-03 | Phase 1 | Pending |
-| PRESET-01 | Phase 1 | Pending |
-| PRESET-02 | Phase 1 | Pending |
-| PRESET-03 | Phase 1 | Pending |
-| PRESET-04 | Phase 1 | Pending |
+| PRESET-01 | Phase 1 | Complete |
+| PRESET-02 | Phase 1 | Complete |
+| PRESET-03 | Phase 1 | Complete |
+| PRESET-04 | Phase 1 | Complete |
 | PRESET-05 | Phase 1 | Pending |
 | CTRL-01 | Phase 3 | Pending |
 | CTRL-02 | Phase 3 | Pending |

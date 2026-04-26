@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: planning
-stopped_at: Completed 01-pure-domain plan 05 (stats store)
-last_updated: "2026-04-26T04:46:27.904Z"
+stopped_at: Completed 01-pure-domain plan 04 (PRESETS ladder data)
+last_updated: "2026-04-26T04:46:58.927Z"
 last_activity: 2026-04-25 — Roadmap created; all 58 v1 requirements mapped to 5 phases
 progress:
   total_phases: 5
@@ -53,6 +53,7 @@ Progress: [█░░░░░░░░░] 14%
 | Phase 01-pure-domain P01 | 8 | 5 tasks | 14 files |
 | Phase 01-pure-domain P02 | 3 | 2 tasks | 2 files |
 | Phase 01-pure-domain P05 | 139 | 2 tasks | 2 files |
+| Phase 01-pure-domain P04 | 4 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -74,6 +75,8 @@ Recent decisions affecting current work:
 - [Phase 01-pure-domain]: DEGREE_ALLOWED_QUALITIES whitelist rejects vii°+sus2, I+m7b5, etc. — plan 01-04 presets must stay within allowed quality groups per degree
 - [Phase 01-pure-domain]: add9 max inversion is 2 (not 3) — bass-9th voicing is musically incoherent
 - [Phase 01-pure-domain]: stats ring buffer uses slice(-(N-1))+append — no aliasing of input arrays; pure by construction
+- [Phase 01-pure-domain]: Rung 4 (Full Major Diatonic) adds I/maj/1 (tonic 1st inversion) as new chord to satisfy ladder property — all plain triads were present in Rung 3
+- [Phase 01-pure-domain]: TC-PRESET-05 ladder check compares each rung against its immediately preceding rung only, not the full accumulated set — rungs are progressive not strictly cumulative
 
 ### Pending Todos
 
@@ -85,6 +88,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-26T04:46:27.902Z
-Stopped at: Completed 01-pure-domain plan 05 (stats store)
+Last session: 2026-04-26T04:46:58.925Z
+Stopped at: Completed 01-pure-domain plan 04 (PRESETS ladder data)
 Resume file: None
