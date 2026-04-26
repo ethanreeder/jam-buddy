@@ -125,7 +125,7 @@ describe('I/O wrappers (injectable storage)', () => {
     const expected = defaults()
     expect(result.prefs).toEqual(expected.prefs)
     expect(result.stats).toEqual(expected.stats)
-    expect(warnSpy).toHaveBeenCalledAtLeastOnce()
+    expect(warnSpy).toHaveBeenCalled()
   })
 
   /**
@@ -138,7 +138,7 @@ describe('I/O wrappers (injectable storage)', () => {
     const expected = defaults()
     expect(result.prefs).toEqual(expected.prefs)
     expect(result.stats).toEqual(expected.stats)
-    expect(warnSpy).toHaveBeenCalledAtLeastOnce()
+    expect(warnSpy).toHaveBeenCalled()
   })
 
   /**
@@ -153,6 +153,6 @@ describe('I/O wrappers (injectable storage)', () => {
       },
     }
     expect(() => saveTrainerDataWith(quotaStub, defaults())).not.toThrow()
-    expect(warnSpy).toHaveBeenCalledAtLeastOnce()
+    expect(warnSpy).toHaveBeenCalled()
   })
 })
