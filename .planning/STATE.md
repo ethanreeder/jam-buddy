@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: planning
-stopped_at: Completed 01-pure-domain plan 01 (test harness and module scaffolds)
-last_updated: "2026-04-26T04:36:31.746Z"
+stopped_at: Completed 01-pure-domain plan 02 (chordVocab full implementation)
+last_updated: "2026-04-26T04:42:35.696Z"
 last_activity: 2026-04-25 — Roadmap created; all 58 v1 requirements mapped to 5 phases
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 7
-  completed_plans: 1
+  completed_plans: 2
   percent: 14
 ---
 
@@ -51,6 +51,7 @@ Progress: [█░░░░░░░░░] 14%
 
 *Updated after each plan completion*
 | Phase 01-pure-domain P01 | 8 | 5 tasks | 14 files |
+| Phase 01-pure-domain P02 | 3 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -68,6 +69,9 @@ Recent decisions affecting current work:
 - [Phase 01-pure-domain]: vitest.config.ts separate from vite.config.ts: React plugin targets browser; node env avoids decode-audio-data/window-undefined surprises
 - [Phase 01-pure-domain]: CHROMATIC_NOTES intentionally duplicated in chordVocab.ts (not imported from nashville.ts) — chordVocab is trainer subsystem source of truth (VOCAB-01)
 - [Phase 01-pure-domain]: STORAGE_KEY has no version in key name — version lives inside JSON body to enable migration detection
+- [Phase 01-pure-domain]: chordLabel secondary-dominant convention: V/V + dom7 → 'V/V7' (suffix after full degree symbol, not 'V7/V')
+- [Phase 01-pure-domain]: DEGREE_ALLOWED_QUALITIES whitelist rejects vii°+sus2, I+m7b5, etc. — plan 01-04 presets must stay within allowed quality groups per degree
+- [Phase 01-pure-domain]: add9 max inversion is 2 (not 3) — bass-9th voicing is musically incoherent
 
 ### Pending Todos
 
@@ -79,6 +83,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-26T04:36:31.744Z
-Stopped at: Completed 01-pure-domain plan 01 (test harness and module scaffolds)
+Last session: 2026-04-26T04:42:35.694Z
+Stopped at: Completed 01-pure-domain plan 02 (chordVocab full implementation)
 Resume file: None

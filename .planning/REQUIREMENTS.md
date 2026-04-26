@@ -12,11 +12,11 @@
 
 ### Chord Vocabulary
 
-- [ ] **VOCAB-01**: System represents a chord as a `(degree, quality, inversion)` tuple, independent of `nashville.ts`
-- [ ] **VOCAB-02**: Degrees include major diatonic (I, ii, iii, IV, V, vi, vii°), minor diatonic (i, ii°, III, iv, v, VI, VII), borrowed flats (bII, bIII, bVI, bVII), sharp diminished (#iv°), and secondary dominants (V/ii, V/iii, V/IV, V/V, V/vi)
-- [ ] **VOCAB-03**: Qualities include maj, min, dim, aug, maj7, min7, dom7, m7b5, dim7, maj9, min9, dom9, dom13, sus2, sus4, add9, dom7sus4
-- [ ] **VOCAB-04**: Inversions cover root (0), 1st, 2nd, and 3rd (3rd valid only on tetrads); voicing builds upward from the bass pitch (no octave-boundary errors)
-- [ ] **VOCAB-05**: System uses sharp-canonical pitch spelling (`A#`, `D#` etc.) end-to-end so sample lookups never miss in flat-named keys
+- [x] **VOCAB-01**: System represents a chord as a `(degree, quality, inversion)` tuple, independent of `nashville.ts`
+- [x] **VOCAB-02**: Degrees include major diatonic (I, ii, iii, IV, V, vi, vii°), minor diatonic (i, ii°, III, iv, v, VI, VII), borrowed flats (bII, bIII, bVI, bVII), sharp diminished (#iv°), and secondary dominants (V/ii, V/iii, V/IV, V/V, V/vi)
+- [x] **VOCAB-03**: Qualities include maj, min, dim, aug, maj7, min7, dom7, m7b5, dim7, maj9, min9, dom9, dom13, sus2, sus4, add9, dom7sus4
+- [x] **VOCAB-04**: Inversions cover root (0), 1st, 2nd, and 3rd (3rd valid only on tetrads); voicing builds upward from the bass pitch (no octave-boundary errors)
+- [x] **VOCAB-05**: System uses sharp-canonical pitch spelling (`A#`, `D#` etc.) end-to-end so sample lookups never miss in flat-named keys
 
 ### Voicings
 
@@ -132,11 +132,11 @@
 |-------------|-------|--------|
 | MODE-01 | Phase 5 | Pending |
 | MODE-02 | Phase 5 | Pending |
-| VOCAB-01 | Phase 1 | Pending |
-| VOCAB-02 | Phase 1 | Pending |
-| VOCAB-03 | Phase 1 | Pending |
-| VOCAB-04 | Phase 1 | Pending |
-| VOCAB-05 | Phase 1 | Pending |
+| VOCAB-01 | Phase 1 | Complete |
+| VOCAB-02 | Phase 1 | Complete |
+| VOCAB-03 | Phase 1 | Complete |
+| VOCAB-04 | Phase 1 | Complete |
+| VOCAB-05 | Phase 1 | Complete |
 | VOICE-01 | Phase 1 | Pending |
 | VOICE-02 | Phase 1 | Pending |
 | VOICE-03 | Phase 1 | Pending |
