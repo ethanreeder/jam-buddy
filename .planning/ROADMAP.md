@@ -56,7 +56,9 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Replay from any state (playing, guessing, revealed) re-triggers the progression with no doubled attack or click artifact — transport cancel sequence fires before every replay
   3. Show Answer transitions to `revealed` state; locked-correct slots remain locked; stats are saved only on Next dispatch (not mid-round)
   4. All seven RoundControls (tonic preview, key mode, length, tempo, instrument, adaptive weighting, start-on-tonic) update the active config and the change persists across page reload
-**Plans**: TBD
+**Plans**: 2 plans
+- [ ] 03-01-PLAN.md — Wave 1: Pure trainerReducer (FSM transitions, SHOW_ANSWER preserves locked-correct)
+- [ ] 03-02-PLAN.md — Wave 2: TrainerCore + useTrainer adapter (play/replay/showAnswer/guess/next, tonic preview, prefs autosave, stats commit, instrument lifecycle)
 
 ### Phase 4: UI Components
 **Goal**: All six trainer sub-components are rendered and interactive; the complete session loop (configure → play → guess → feedback → next) is fully usable in the browser
@@ -89,6 +91,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Pure Domain | 6/7 | Complete    | 2026-04-26 |
 | 2. Sampler Engine | 3/3 | Complete    | 2026-04-26 |
-| 3. State Machine + Round Player | 0/TBD | Not started | - |
+| 3. State Machine + Round Player | 0/2  | Planned     | - |
 | 4. UI Components | 0/TBD | Not started | - |
 | 5. Integration | 0/TBD | Not started | - |
