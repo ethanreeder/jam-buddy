@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Pure Domain** - All `src/training/` modules built and unit-tested; sharp-canonical spelling and version-in-body localStorage locked as load-bearing early decisions (completed 2026-04-26)
 - [x] **Phase 2: Sampler Engine** - `useSamplerEngine.ts` with all four Tone.js pitfalls handled; both instruments load from CDN; sample budget verified (combined 8.17 MB ≤ 10 MB); chord-player byte-identical (completed 2026-04-26)
-- [ ] **Phase 3: State Machine + Round Player** - `useTrainerState.ts` FSM wired to sampler; Play / Replay / Show Answer / Next functional with full transport-cancel Replay sequence
+- [x] **Phase 3: State Machine + Round Player** - `useTrainerState.ts` FSM + `useTrainer.ts` composition hook + TrainerCore class; Play / Replay / Show Answer / Next functional; AUDIO_FINISHED via scheduleOnce + Tone.Draw; 1500ms wrong-attempt timer; lazy-then-eager instrument lifecycle (completed 2026-04-26, awaiting /gsd:verify-work gate)
 - [ ] **Phase 4: UI Components** - All six trainer sub-components rendered against stable hooks; full session loop playable in-browser
 - [ ] **Phase 5: Integration** - `ChordTrainer.tsx` composed; three surgical additive edits to existing files; Playwright integration test passing
 
@@ -56,9 +56,9 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Replay from any state (playing, guessing, revealed) re-triggers the progression with no doubled attack or click artifact — transport cancel sequence fires before every replay
   3. Show Answer transitions to `revealed` state; locked-correct slots remain locked; stats are saved only on Next dispatch (not mid-round)
   4. All seven RoundControls (tonic preview, key mode, length, tempo, instrument, adaptive weighting, start-on-tonic) update the active config and the change persists across page reload
-**Plans**: 2 plans
+**Plans**: 2 plans (all complete)
 - [x] 03-01-PLAN.md — Wave 1: Pure trainerReducer (FSM transitions, SHOW_ANSWER preserves locked-correct) (completed 2026-04-26)
-- [ ] 03-02-PLAN.md — Wave 2: TrainerCore + useTrainer adapter (play/replay/showAnswer/guess/next, tonic preview, prefs autosave, stats commit, instrument lifecycle)
+- [x] 03-02-PLAN.md — Wave 2: TrainerCore + useTrainer adapter (play/replay/showAnswer/guess/next, tonic preview, prefs autosave, stats commit, instrument lifecycle) (completed 2026-04-26)
 
 ### Phase 4: UI Components
 **Goal**: All six trainer sub-components are rendered and interactive; the complete session loop (configure → play → guess → feedback → next) is fully usable in the browser
@@ -91,6 +91,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Pure Domain | 6/7 | Complete    | 2026-04-26 |
 | 2. Sampler Engine | 3/3 | Complete    | 2026-04-26 |
-| 3. State Machine + Round Player | 1/2  | In Progress | -          |
+| 3. State Machine + Round Player | 2/2  | Complete (awaiting verify) | 2026-04-26 |
 | 4. UI Components | 0/TBD | Not started | - |
 | 5. Integration | 0/TBD | Not started | - |

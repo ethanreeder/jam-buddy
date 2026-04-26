@@ -34,13 +34,13 @@
 
 ### Round Controls
 
-- [ ] **CTRL-01**: User can switch tonic preview between off / root-note-only / 1-3-5-octave chord
-- [ ] **CTRL-02**: User can switch key mode between fixed-C and random-per-round
-- [ ] **CTRL-03**: User can set progression length via a slider (range 2–8, default 4)
-- [ ] **CTRL-04**: User can set tempo
-- [ ] **CTRL-05**: User can switch instrument between piano (default) and guitar
-- [ ] **CTRL-06**: User can toggle adaptive weighting (off by default) — when on, round generation biases (does not dominate) toward weak chords
-- [ ] **CTRL-07**: User can toggle "start on tonic" (off by default) — when on, the first chord of every round is forced to I/i
+- [x] **CTRL-01**: User can switch tonic preview between off / root-note-only / 1-3-5-octave chord
+- [x] **CTRL-02**: User can switch key mode between fixed-C and random-per-round
+- [x] **CTRL-03**: User can set progression length via a slider (range 2–8, default 4)
+- [x] **CTRL-04**: User can set tempo
+- [x] **CTRL-05**: User can switch instrument between piano (default) and guitar
+- [x] **CTRL-06**: User can toggle adaptive weighting (off by default) — when on, round generation biases (does not dominate) toward weak chords
+- [x] **CTRL-07**: User can toggle "start on tonic" (off by default) — when on, the first chord of every round is forced to I/i
 
 ### Round Engine
 
@@ -61,11 +61,11 @@
 
 ### Round Player UX
 
-- [ ] **PLAYER-01**: User clicks Play to start a round — tonic preview (if enabled) plays one bar, then the progression plays at configured tempo with one chord per bar
-- [ ] **PLAYER-02**: User can click Replay any number of times during the round, with no penalty
+- [x] **PLAYER-01**: User clicks Play to start a round — tonic preview (if enabled) plays one bar, then the progression plays at configured tempo with one chord per bar
+- [x] **PLAYER-02**: User can click Replay any number of times during the round, with no penalty
 - [x] **PLAYER-03**: User can click Show Answer to reveal chord names for still-unguessed slots; locked-correct slots remain locked
-- [ ] **PLAYER-04**: User clicks Next to advance to the next round (manual progression — round never advances automatically)
-- [ ] **PLAYER-05**: A "now playing" highlight tracks which chord is currently sounding (driven via `Tone.getDraw().schedule`, not raw transport callbacks)
+- [x] **PLAYER-04**: User clicks Next to advance to the next round (manual progression — round never advances automatically)
+- [x] **PLAYER-05**: A "now playing" highlight tracks which chord is currently sounding (driven via `Tone.getDraw().schedule`, not raw transport callbacks)
 
 ### Answer & Feedback
 
@@ -145,13 +145,13 @@
 | PRESET-03 | Phase 1 | Complete |
 | PRESET-04 | Phase 1 | Complete |
 | PRESET-05 | Phase 1 | Complete |
-| CTRL-01 | Phase 3 | Pending |
-| CTRL-02 | Phase 3 | Pending |
-| CTRL-03 | Phase 3 | Pending |
-| CTRL-04 | Phase 3 | Pending |
-| CTRL-05 | Phase 3 | Pending |
-| CTRL-06 | Phase 3 | Pending |
-| CTRL-07 | Phase 3 | Pending |
+| CTRL-01 | Phase 3 | Complete |
+| CTRL-02 | Phase 3 | Complete |
+| CTRL-03 | Phase 3 | Complete |
+| CTRL-04 | Phase 3 | Complete |
+| CTRL-05 | Phase 3 | Complete |
+| CTRL-06 | Phase 3 | Complete |
+| CTRL-07 | Phase 3 | Complete |
 | ROUND-01 | Phase 1 | Complete |
 | ROUND-02 | Phase 1 | Complete |
 | ROUND-03 | Phase 1 | Complete |
@@ -163,11 +163,11 @@
 | AUDIO-05 | Phase 2 | Complete |
 | AUDIO-06 | Phase 2 | Complete |
 | AUDIO-07 | Phase 2 | Complete |
-| PLAYER-01 | Phase 3 | Pending |
-| PLAYER-02 | Phase 3 | Pending |
+| PLAYER-01 | Phase 3 | Complete |
+| PLAYER-02 | Phase 3 | Complete |
 | PLAYER-03 | Phase 3 | Complete |
-| PLAYER-04 | Phase 3 | Pending |
-| PLAYER-05 | Phase 3 | Pending |
+| PLAYER-04 | Phase 3 | Complete |
+| PLAYER-05 | Phase 3 | Complete |
 | ANSWER-01 | Phase 4 | Pending |
 | ANSWER-02 | Phase 4 | Pending |
 | ANSWER-03 | Phase 4 | Pending |

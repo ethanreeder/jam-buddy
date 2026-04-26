@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in-progress
-stopped_at: Completed 03-state-machine-round-player plan 01 (pure trainerReducer FSM with discriminated-union types and PLAYER-03 SHOW_ANSWER preservation)
-last_updated: "2026-04-26T22:48:45.959Z"
-last_activity: 2026-04-26 — Plan 03-01 complete; 35-case reducer test suite green; 371/371 full suite passing; AUDIO-06 invariant holds
+stopped_at: Completed 03-state-machine-round-player plan 02 (TrainerCore + useTrainer composition hook; 11 requirements covered; 413/413 tests passing)
+last_updated: "2026-04-26T23:05:23.987Z"
+last_activity: 2026-04-26 — Plan 03-02 complete; 42-case TrainerCore test suite green; 413/413 full suite passing; AUDIO-06 invariant holds
 progress:
   total_phases: 5
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 12
   completed_plans: 12
-  percent: 25
+  percent: 60
 ---
 
 # Project State
@@ -25,12 +25,12 @@ See: .planning/PROJECT.md (updated 2026-04-25)
 
 ## Current Position
 
-Phase: 3 of 5 (State Machine + Round Player — in progress)
-Plan: 2 of 2 in Phase 3 (Plan 03-01 complete; ready for 03-02)
-Status: Plan 03-01 complete — pure trainerReducer with discriminated-union FSM; PLAYER-03 marked complete
-Last activity: 2026-04-26 — Plan 03-01 complete; 35-case reducer test suite green; 371/371 full suite passing; AUDIO-06 invariant holds
+Phase: 3 of 5 (State Machine + Round Player — all plans complete; ready for /gsd:verify-work)
+Plan: 2 of 2 in Phase 3 (Plan 03-02 complete — TrainerCore + useTrainer composition hook)
+Status: Phase 3 implementation complete — all 11 covered requirements green; ready for verification gate then Phase 4 planning
+Last activity: 2026-04-26 — Plan 03-02 complete; 42-case TrainerCore test suite green; 413/413 full suite passing; AUDIO-06 invariant holds
 
-Progress: [██░░░░░░░░] 25%
+Progress: [██████░░░░] 60%
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ Progress: [██░░░░░░░░] 25%
 | Phase 02-sampler-engine P02 | 8 | 3 tasks | 2 files |
 | Phase 02-sampler-engine P03 | 25 | 1 task (auto, smoke session) + phase rollup | 10 files |
 | Phase 03-state-machine-round-player P01 | 3 min | 2 tasks | 2 files |
+| Phase 03-state-machine-round-player P02 | 11 min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -99,13 +100,19 @@ Recent decisions affecting current work:
 - [Phase 02-sampler-engine]: 50 ms gap kept as default; 5 rapid replays produced 0 JS errors on Chromium + WebKit; audible-pop ear-test deferred to real iOS hardware
 - [Phase 03-state-machine-round-player]: trainerReducer is a pure module — no React/Tone/IO; useReducer call lives in Plan 03-02's hook. Reducer's NEXT case returns initialTrainerState by reference; hook MUST commit stats BEFORE dispatching NEXT
 - [Phase 03-state-machine-round-player]: SHOW_ANSWER preserves locked-correct slots by reference (.map returns same s in else branch) — testable via .toBe identity assertion; protects user's already-earned correct guesses when they request reveal
+- [Phase 03-state-machine-round-player]: TrainerCore class + thin useTrainer adapter mirrors SamplerEngineCore pattern from Phase 2 — orchestration unit-testable without @testing-library/react; mocked-engine tests fast-forward Tone.Transport time by capturing scheduleOnce + getDraw.schedule callbacks
+- [Phase 03-state-machine-round-player]: AUDIO_FINISHED dispatched via Tone.getTransport().scheduleOnce(`${totalBars}m`) wrapped in Tone.getDraw().schedule — Pitfall 2 fix (playProgression Promise resolves at scheduling time, not audio finish)
+- [Phase 03-state-machine-round-player]: Lazy-then-eager loadInstrument resolves CONTEXT open question — first play() loads if status==='idle' (preserves AUDIO-02); subsequent prefs.instrument changes load eagerly via React adapter useEffect once an instrument has loaded
+- [Phase 03-state-machine-round-player]: 1500ms wrong-attempt CLEAR_WRONG delay locked as TrainerCore.WRONG_CLEAR_DELAY_MS; timer cleared on next guess(), next(), and dispose() (Pitfall 3 leak guard)
+- [Phase 03-state-machine-round-player]: computePreviewNotes synthesizes octave-up root for piano triad (3-voice voicing) so 'chord' tonic preview is always 4 notes regardless of instrument — discovered as Rule-1 deviation during GREEN B
 
 ### Pending Todos
 
-- **Plan 03-02 next** — TrainerCore + useTrainer adapter (play/replay/showAnswer/guess/next, tonic preview, prefs autosave, stats commit, instrument lifecycle); consumes locked trainerReducer + SamplerEngine
+- **Phase 3 verification next** — run `/gsd:verify-work` to gate Phase 3 (all 12 requirements covered: PLAYER-03 from Plan 03-01; CTRL-01..07 + PLAYER-01/02/04/05 from Plan 03-02)
+- **Phase 4 planning** — UI components: route entry, Sidebar prefs panel, Round Player view (Now-Playing highlight, slot grid, button bindings to play/replay/showAnswer/guess/next); imports `useTrainer()` from Plan 03-02
 - **Real iOS Safari hardware verification (deferred from 02-03 checkpoint)** — user action item: open `http://<LAN-IP>:5173/smoke.html` on real iPhone/iPad after `npm run dev -- --host`, walk through Load Piano → Play Chord → 5 rapid replays → Load Guitar → Play Chord, confirm audible-yes for each + `Tone.context.state === "running"` after first tap. Report `tune-pop:<ms>` if pops are heard.
 - **Guitar sample-pack format swap for Safari support** — switch tonejs-instrument-guitar-acoustic-ogg to an MP3 equivalent OR self-host MP3-converted samples; preferably before Phase 5 ships
-- **VOICE-03 wording reconciliation in REQUIREMENTS.md** — text says A2-A4 but locked range is E2-A4; defer to Phase 3 or Phase 5 polish
+- **VOICE-03 wording reconciliation in REQUIREMENTS.md** — text says A2-A4 but locked range is E2-A4; defer to Phase 5 polish
 
 ### Blockers/Concerns
 
@@ -114,6 +121,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-04-26T22:48:45.957Z
-Stopped at: Completed 03-state-machine-round-player plan 01 (pure trainerReducer FSM with discriminated-union types and PLAYER-03 SHOW_ANSWER preservation)
+Last session: 2026-04-26T23:05:23.987Z
+Stopped at: Completed 03-state-machine-round-player plan 02 (TrainerCore + useTrainer composition hook; CTRL-01..07, PLAYER-01/02/04/05 covered; 413/413 tests passing)
 Resume file: None
