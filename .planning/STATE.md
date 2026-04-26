@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: planning
-stopped_at: Completed 02-sampler-engine plan 03 (smoke harness + Chromium/WebKit smoke evidence + phase rollup); Phase 2 complete
-last_updated: "2026-04-26T22:20:55.437Z"
-last_activity: 2026-04-26 — Phase 2 complete; smoke harness landed; all 8 Phase-2 requirement IDs verified
+status: in-progress
+stopped_at: Completed 03-state-machine-round-player plan 01 (pure trainerReducer FSM with discriminated-union types and PLAYER-03 SHOW_ANSWER preservation)
+last_updated: "2026-04-26T22:48:45.959Z"
+last_activity: 2026-04-26 — Plan 03-01 complete; 35-case reducer test suite green; 371/371 full suite passing; AUDIO-06 invariant holds
 progress:
   total_phases: 5
   completed_phases: 2
-  total_plans: 10
-  completed_plans: 11
-  percent: 20
+  total_plans: 12
+  completed_plans: 12
+  percent: 25
 ---
 
 # Project State
@@ -25,12 +25,12 @@ See: .planning/PROJECT.md (updated 2026-04-25)
 
 ## Current Position
 
-Phase: 2 of 5 (Sampler Engine — complete) → next: Phase 3 (State Machine + Round Player)
-Plan: 3 of 3 complete in Phase 2; Phase 3 plans TBD
-Status: Phase 2 done; ready to plan Phase 3
-Last activity: 2026-04-26 — Phase 2 complete; smoke harness landed; all 8 Phase-2 requirement IDs verified
+Phase: 3 of 5 (State Machine + Round Player — in progress)
+Plan: 2 of 2 in Phase 3 (Plan 03-01 complete; ready for 03-02)
+Status: Plan 03-01 complete — pure trainerReducer with discriminated-union FSM; PLAYER-03 marked complete
+Last activity: 2026-04-26 — Plan 03-01 complete; 35-case reducer test suite green; 371/371 full suite passing; AUDIO-06 invariant holds
 
-Progress: [██░░░░░░░░] 20%
+Progress: [██░░░░░░░░] 25%
 
 ## Performance Metrics
 
@@ -60,6 +60,7 @@ Progress: [██░░░░░░░░] 20%
 | Phase 02-sampler-engine P01 | 7 | 2 tasks | 6 files |
 | Phase 02-sampler-engine P02 | 8 | 3 tasks | 2 files |
 | Phase 02-sampler-engine P03 | 25 | 1 task (auto, smoke session) + phase rollup | 10 files |
+| Phase 03-state-machine-round-player P01 | 3 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -96,10 +97,12 @@ Recent decisions affecting current work:
 - [Phase 02-sampler-engine]: AUDIO-06 invariant confirmed across all 3 plans — useAudioEngine.ts byte-identical
 - [Phase 02-sampler-engine]: WebKit/Safari does not support OGG (Vorbis) — current guitar pack fails to decode; deferred to Phase 3+ as MP3-pack swap (sample-format choice, not engine bug)
 - [Phase 02-sampler-engine]: 50 ms gap kept as default; 5 rapid replays produced 0 JS errors on Chromium + WebKit; audible-pop ear-test deferred to real iOS hardware
+- [Phase 03-state-machine-round-player]: trainerReducer is a pure module — no React/Tone/IO; useReducer call lives in Plan 03-02's hook. Reducer's NEXT case returns initialTrainerState by reference; hook MUST commit stats BEFORE dispatching NEXT
+- [Phase 03-state-machine-round-player]: SHOW_ANSWER preserves locked-correct slots by reference (.map returns same s in else branch) — testable via .toBe identity assertion; protects user's already-earned correct guesses when they request reveal
 
 ### Pending Todos
 
-- **Phase 3 planning** — useTrainerState reducer + round player wiring; consumes locked SamplerEngine interface
+- **Plan 03-02 next** — TrainerCore + useTrainer adapter (play/replay/showAnswer/guess/next, tonic preview, prefs autosave, stats commit, instrument lifecycle); consumes locked trainerReducer + SamplerEngine
 - **Real iOS Safari hardware verification (deferred from 02-03 checkpoint)** — user action item: open `http://<LAN-IP>:5173/smoke.html` on real iPhone/iPad after `npm run dev -- --host`, walk through Load Piano → Play Chord → 5 rapid replays → Load Guitar → Play Chord, confirm audible-yes for each + `Tone.context.state === "running"` after first tap. Report `tune-pop:<ms>` if pops are heard.
 - **Guitar sample-pack format swap for Safari support** — switch tonejs-instrument-guitar-acoustic-ogg to an MP3 equivalent OR self-host MP3-converted samples; preferably before Phase 5 ships
 - **VOICE-03 wording reconciliation in REQUIREMENTS.md** — text says A2-A4 but locked range is E2-A4; defer to Phase 3 or Phase 5 polish
@@ -111,6 +114,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-04-26T15:15:00.000Z
-Stopped at: Completed 02-sampler-engine plan 03 (smoke harness + Chromium/WebKit smoke evidence + phase rollup); Phase 2 complete
+Last session: 2026-04-26T22:48:45.957Z
+Stopped at: Completed 03-state-machine-round-player plan 01 (pure trainerReducer FSM with discriminated-union types and PLAYER-03 SHOW_ANSWER preservation)
 Resume file: None

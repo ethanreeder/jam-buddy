@@ -63,7 +63,7 @@
 
 - [ ] **PLAYER-01**: User clicks Play to start a round — tonic preview (if enabled) plays one bar, then the progression plays at configured tempo with one chord per bar
 - [ ] **PLAYER-02**: User can click Replay any number of times during the round, with no penalty
-- [ ] **PLAYER-03**: User can click Show Answer to reveal chord names for still-unguessed slots; locked-correct slots remain locked
+- [x] **PLAYER-03**: User can click Show Answer to reveal chord names for still-unguessed slots; locked-correct slots remain locked
 - [ ] **PLAYER-04**: User clicks Next to advance to the next round (manual progression — round never advances automatically)
 - [ ] **PLAYER-05**: A "now playing" highlight tracks which chord is currently sounding (driven via `Tone.getDraw().schedule`, not raw transport callbacks)
 
@@ -165,7 +165,7 @@
 | AUDIO-07 | Phase 2 | Complete |
 | PLAYER-01 | Phase 3 | Pending |
 | PLAYER-02 | Phase 3 | Pending |
-| PLAYER-03 | Phase 3 | Pending |
+| PLAYER-03 | Phase 3 | Complete |
 | PLAYER-04 | Phase 3 | Pending |
 | PLAYER-05 | Phase 3 | Pending |
 | ANSWER-01 | Phase 4 | Pending |
