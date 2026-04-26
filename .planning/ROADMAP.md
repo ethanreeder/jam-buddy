@@ -70,7 +70,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Keyboard shortcuts submit guesses for all visible answer-grid buttons and a hotkey triggers Replay — no mouse required
   4. StatsView accuracy heatmap grays out cells below `minExposures` (8); weak-chords list matches chords below 75% rolling accuracy with ≥ 8 exposures
   5. Preset replace-on-click vs. modifier-key stack both work; a "chord set replaced" indicator prevents accidental replacement
-**Plans**: TBD
+**Plans**: 5 plans
+- [ ] 04-01-PLAN.md — Wave 1: Test infra migration (vitest projects[] + RTL/jsdom devDeps + test-setup) + scaffolds (useKeyboardShortcuts, isSafari, trainer-smoke harness placeholder)
+- [ ] 04-02-PLAN.md — Wave 2: Leaf cluster A — RoundPlayer + RoundControls + StatsView (covers ANSWER-06, STATS-05)
+- [ ] 04-03-PLAN.md — Wave 2: Leaf cluster B — ChordSetPanel + AnswerGrid + FeedbackPanel + chordVocab additive sort helpers (covers ANSWER-01..05, ANSWER-07)
+- [ ] 04-04-PLAN.md — Wave 3: ChordTrainer root composition + trainer-smoke-entry mount swap
+- [ ] 04-05-PLAN.md — Wave 4: Playwright smoke session (Chromium + WebKit) + 04-SMOKE-RESULTS.md (has human-verify checkpoint)
 
 ### Phase 5: Integration
 **Goal**: The Chord Trainer mode is reachable from the sidebar, existing modes are untouched, and the Playwright integration test passes end-to-end
@@ -92,5 +97,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Pure Domain | 6/7 | Complete    | 2026-04-26 |
 | 2. Sampler Engine | 3/3 | Complete    | 2026-04-26 |
 | 3. State Machine + Round Player | 2/2  | Complete    | 2026-04-26 |
-| 4. UI Components | 0/TBD | Not started | - |
+| 4. UI Components | 0/5 | Not started | - |
 | 5. Integration | 0/TBD | Not started | - |
