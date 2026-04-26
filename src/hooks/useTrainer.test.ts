@@ -86,7 +86,16 @@ const IV_MAJ: Chord = { degree: 'IV', quality: 'maj', inversion: 0 }
 const V_MAJ: Chord = { degree: 'V', quality: 'maj', inversion: 0 }
 const VI_MIN: Chord = { degree: 'vi', quality: 'min', inversion: 0 }
 
-function stubStorage(initial: { prefs: TrainerPrefs; stats: StatsStore } = defaults()) {
+/** Default initial for non-preview tests — disables tonic preview to avoid the 2.67s
+ *  wallclock setTimeout that play() awaits when tonicMode !== 'off'. Tests that exercise
+ *  the tonic preview branch override this explicitly with their own `initial`. */
+function noPreviewDefaults(): { prefs: TrainerPrefs; stats: StatsStore } {
+  const d = defaults()
+  d.prefs.tonicMode = 'off'
+  return d
+}
+
+function stubStorage(initial: { prefs: TrainerPrefs; stats: StatsStore } = noPreviewDefaults()) {
   const saved: { prefs: TrainerPrefs; stats: StatsStore }[] = []
   const load = vi.fn(() => initial)
   const save = vi.fn((d: { prefs: TrainerPrefs; stats: StatsStore }) => {
@@ -263,9 +272,11 @@ describe('play() orchestration (PLAYER-01)', () => {
 
   it('calls voiceChord for each chord in the generated round with (chord, key, instrument, baseOctave=3)', async () => {
     const spy = vi.spyOn(voicingsModule, 'voiceChord')
-    const { core } = makeCore()
+    const initial = defaults()
+    initial.prefs.tonicMode = 'off' // isolate progression voicings (no preview voicing)
+    const { core } = makeCore({ initial })
     await core.play()
-    // generateRound returns prefs.length chords (default 4); voiceChord is called once per chord
+    // generateRound returns prefs.length chords (default 4); voiceChord called once per chord
     expect(spy).toHaveBeenCalledTimes(core.state.round!.chords.length)
     for (const call of spy.mock.calls) {
       expect(call[1]).toBe(core.state.round!.key) // round key
