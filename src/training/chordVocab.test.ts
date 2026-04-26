@@ -8,6 +8,10 @@ import {
   chordLabel,
   chordRootPitch,
   chordIntervalsFromRoot,
+  DEGREE_ORDER,
+  QUALITY_ORDER,
+  compareChords,
+  DEGREE_SEMITONES_MAJOR,
 } from './chordVocab'
 import type { Chord, DegreeSymbol, Quality, Inversion } from './chordVocab'
 
@@ -204,5 +208,86 @@ describe('TC-VOCAB-08: chordRootPitch reference values', () => {
 
   it("chordRootPitch('C', '#iv°').note === 'F#'", () => {
     expect(chordRootPitch('C', '#iv°').note).toBe('F#')
+  })
+})
+
+// ─── TC-VOCAB-09: DEGREE_ORDER + QUALITY_ORDER + compareChords (plan 04-03) ──
+describe('TC-VOCAB-09: DEGREE_ORDER + compareChords', () => {
+  it('DEGREE_ORDER.length === 24 (matches DegreeSymbol union)', () => {
+    expect(DEGREE_ORDER.length).toBe(24)
+  })
+
+  it('DEGREE_ORDER sentinel positions match the union order', () => {
+    expect(DEGREE_ORDER[0]).toBe('I')
+    expect(DEGREE_ORDER[6]).toBe('vii°')
+    expect(DEGREE_ORDER[7]).toBe('i')
+    expect(DEGREE_ORDER[18]).toBe('#iv°')
+    expect(DEGREE_ORDER[23]).toBe('V/vi')
+  })
+
+  it('every DegreeSymbol from DEGREE_SEMITONES_MAJOR appears in DEGREE_ORDER exactly once', () => {
+    const allDegrees = Object.keys(DEGREE_SEMITONES_MAJOR) as DegreeSymbol[]
+    expect(allDegrees.length).toBe(DEGREE_ORDER.length)
+    for (const deg of allDegrees) {
+      const occurrences = DEGREE_ORDER.filter(d => d === deg).length
+      expect(occurrences).toBe(1)
+    }
+    // No DEGREE_ORDER entry is missing from DEGREE_SEMITONES_MAJOR
+    for (const deg of DEGREE_ORDER) {
+      expect(allDegrees).toContain(deg)
+    }
+  })
+
+  it('compareChords: degree precedence — I < ii', () => {
+    const a: Chord = { degree: 'I', quality: 'maj', inversion: 0 }
+    const b: Chord = { degree: 'ii', quality: 'min', inversion: 0 }
+    expect(compareChords(a, b)).toBeLessThan(0)
+  })
+
+  it('compareChords: same degree, quality precedence — maj < min', () => {
+    const a: Chord = { degree: 'I', quality: 'maj', inversion: 0 }
+    const b: Chord = { degree: 'I', quality: 'min', inversion: 0 }
+    expect(compareChords(a, b)).toBeLessThan(0)
+  })
+
+  it('compareChords: same (degree, quality), inversion ascending — inv 0 < inv 1', () => {
+    const a: Chord = { degree: 'I', quality: 'maj', inversion: 0 }
+    const b: Chord = { degree: 'I', quality: 'maj', inversion: 1 }
+    expect(compareChords(a, b)).toBeLessThan(0)
+  })
+
+  it('compareChords: symmetric — inv 1 > inv 0', () => {
+    const a: Chord = { degree: 'I', quality: 'maj', inversion: 1 }
+    const b: Chord = { degree: 'I', quality: 'maj', inversion: 0 }
+    expect(compareChords(a, b)).toBeGreaterThan(0)
+  })
+
+  it('compareChords: identical chords return 0 (sort stability)', () => {
+    const a: Chord = { degree: 'V', quality: 'dom7', inversion: 2 }
+    const b: Chord = { degree: 'V', quality: 'dom7', inversion: 2 }
+    expect(compareChords(a, b)).toBe(0)
+  })
+
+  it('QUALITY_ORDER sentinel positions match the union order', () => {
+    expect(QUALITY_ORDER[0]).toBe('maj')
+    expect(QUALITY_ORDER[1]).toBe('min')
+    expect(QUALITY_ORDER[QUALITY_ORDER.length - 1]).toBe('dom7sus4')
+    expect(QUALITY_ORDER.length).toBe(17)
+  })
+
+  it('compareChords sorts a randomized array deterministically', () => {
+    const arr: Chord[] = [
+      { degree: 'V', quality: 'dom7', inversion: 1 },
+      { degree: 'I', quality: 'maj', inversion: 0 },
+      { degree: 'I', quality: 'maj', inversion: 1 },
+      { degree: 'V', quality: 'dom7', inversion: 0 },
+      { degree: 'ii', quality: 'min', inversion: 0 },
+    ]
+    const sorted = [...arr].sort(compareChords)
+    expect(sorted[0]).toEqual({ degree: 'I', quality: 'maj', inversion: 0 })
+    expect(sorted[1]).toEqual({ degree: 'I', quality: 'maj', inversion: 1 })
+    expect(sorted[2]).toEqual({ degree: 'ii', quality: 'min', inversion: 0 })
+    expect(sorted[3]).toEqual({ degree: 'V', quality: 'dom7', inversion: 0 })
+    expect(sorted[4]).toEqual({ degree: 'V', quality: 'dom7', inversion: 1 })
   })
 })
