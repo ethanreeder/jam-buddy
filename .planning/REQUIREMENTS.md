@@ -79,10 +79,10 @@
 
 ### Stats & Adaptive
 
-- [ ] **STATS-01**: System records every slot outcome (correct / not-corrected) at Next time, keyed by `(degree, quality, inversion)`
-- [ ] **STATS-02**: Stats are key-agnostic (a "V7" is a "V7" regardless of round key)
-- [ ] **STATS-03**: Stats track total exposures, total correct, and a 20-entry rolling buffer of recent outcomes per chord
-- [ ] **STATS-04**: A chord is classified "weak" only if rolling-window accuracy is below 75% AND the chord has at least 8 exposures
+- [x] **STATS-01**: System records every slot outcome (correct / not-corrected) at Next time, keyed by `(degree, quality, inversion)`
+- [x] **STATS-02**: Stats are key-agnostic (a "V7" is a "V7" regardless of round key)
+- [x] **STATS-03**: Stats track total exposures, total correct, and a 20-entry rolling buffer of recent outcomes per chord
+- [x] **STATS-04**: A chord is classified "weak" only if rolling-window accuracy is below 75% AND the chord has at least 8 exposures
 - [ ] **STATS-05**: User can view a stats panel with per-chord accuracy and a weak-chords list
 - [ ] **STATS-06**: Adaptive weighting (when toggled on) biases round generation toward chords flagged weak
 
@@ -175,10 +175,10 @@
 | ANSWER-05 | Phase 4 | Pending |
 | ANSWER-06 | Phase 4 | Pending |
 | ANSWER-07 | Phase 4 | Pending |
-| STATS-01 | Phase 1 | Pending |
-| STATS-02 | Phase 1 | Pending |
-| STATS-03 | Phase 1 | Pending |
-| STATS-04 | Phase 1 | Pending |
+| STATS-01 | Phase 1 | Complete |
+| STATS-02 | Phase 1 | Complete |
+| STATS-03 | Phase 1 | Complete |
+| STATS-04 | Phase 1 | Complete |
 | STATS-05 | Phase 4 | Pending |
 | STATS-06 | Phase 1 | Pending |
 | PERSIST-01 | Phase 1 | Pending |

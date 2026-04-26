@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: planning
-stopped_at: Completed 01-pure-domain plan 02 (chordVocab full implementation)
-last_updated: "2026-04-26T04:42:35.696Z"
+stopped_at: Completed 01-pure-domain plan 05 (stats store)
+last_updated: "2026-04-26T04:46:27.904Z"
 last_activity: 2026-04-25 — Roadmap created; all 58 v1 requirements mapped to 5 phases
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 7
-  completed_plans: 2
+  completed_plans: 4
   percent: 14
 ---
 
@@ -52,6 +52,7 @@ Progress: [█░░░░░░░░░] 14%
 *Updated after each plan completion*
 | Phase 01-pure-domain P01 | 8 | 5 tasks | 14 files |
 | Phase 01-pure-domain P02 | 3 | 2 tasks | 2 files |
+| Phase 01-pure-domain P05 | 139 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -72,6 +73,7 @@ Recent decisions affecting current work:
 - [Phase 01-pure-domain]: chordLabel secondary-dominant convention: V/V + dom7 → 'V/V7' (suffix after full degree symbol, not 'V7/V')
 - [Phase 01-pure-domain]: DEGREE_ALLOWED_QUALITIES whitelist rejects vii°+sus2, I+m7b5, etc. — plan 01-04 presets must stay within allowed quality groups per degree
 - [Phase 01-pure-domain]: add9 max inversion is 2 (not 3) — bass-9th voicing is musically incoherent
+- [Phase 01-pure-domain]: stats ring buffer uses slice(-(N-1))+append — no aliasing of input arrays; pure by construction
 
 ### Pending Todos
 
@@ -83,6 +85,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-26T04:42:35.694Z
-Stopped at: Completed 01-pure-domain plan 02 (chordVocab full implementation)
+Last session: 2026-04-26T04:46:27.902Z
+Stopped at: Completed 01-pure-domain plan 05 (stats store)
 Resume file: None
