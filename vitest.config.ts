@@ -32,6 +32,7 @@ export default defineConfig({
           name: 'component',
           environment: 'jsdom',
           include: [
+            'src/*.test.tsx',
             'src/components/**/*.test.tsx',
             'src/hooks/**/*.test.tsx',
           ],
