@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { SAMPLE_MANIFESTS } from './samples'
+import {
+  SAMPLE_MANIFESTS,
+  GUITAR_MP3_MANIFEST,
+  pickInstrumentManifest,
+} from './samples'
 import type { Instrument } from './samples'
 
 describe('SAMPLE_MANIFESTS — manifest existence', () => {
@@ -102,5 +106,82 @@ describe('SAMPLE_MANIFESTS — licenseNote', () => {
     expect(licenseNote).toBeTruthy()
     const licenseTerms = /CC|public domain|MIT/i
     expect(licenseNote, `${instrument} licenseNote should mention CC, public domain, or MIT`).toMatch(licenseTerms)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// pickInstrumentManifest — DP-2 Safari MP3 fallback selector (Plan 05-02)
+//
+// Real Safari/WebKit cannot decode Vorbis OGG. The selector returns the MP3
+// guitar manifest on Safari user-agents and the OGG manifest everywhere else.
+// Piano is unaffected (already MP3 by default).
+// ---------------------------------------------------------------------------
+
+const SAFARI_UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
+const CHROME_UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+const FIREFOX_UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:121.0) Gecko/20100101 Firefox/121.0'
+const WEBKIT_PLAYWRIGHT_UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
+
+describe('pickInstrumentManifest', () => {
+  it('returns the existing piano manifest unchanged on Safari (piano is already MP3)', () => {
+    expect(pickInstrumentManifest('piano', SAFARI_UA)).toBe(SAMPLE_MANIFESTS.piano)
+  })
+
+  it('returns the existing piano manifest on Chrome (path-independent)', () => {
+    expect(pickInstrumentManifest('piano', CHROME_UA)).toBe(SAMPLE_MANIFESTS.piano)
+  })
+
+  it('returns the OGG guitar manifest on Chrome', () => {
+    const m = pickInstrumentManifest('guitar', CHROME_UA)
+    expect(m.baseUrl).toContain('guitar-acoustic-ogg')
+    for (const value of Object.values(m.urls)) {
+      expect(value).toMatch(/\.ogg$/)
+    }
+  })
+
+  it('returns the OGG guitar manifest on Firefox', () => {
+    const m = pickInstrumentManifest('guitar', FIREFOX_UA)
+    expect(m.baseUrl).toContain('guitar-acoustic-ogg')
+    for (const value of Object.values(m.urls)) {
+      expect(value).toMatch(/\.ogg$/)
+    }
+  })
+
+  it('returns the MP3 guitar manifest on Safari', () => {
+    const m = pickInstrumentManifest('guitar', SAFARI_UA)
+    expect(m.baseUrl).toContain('guitar-acoustic-mp3@1.1.2')
+    for (const value of Object.values(m.urls)) {
+      expect(value).toMatch(/\.mp3$/)
+    }
+    expect(Object.keys(m.urls).length).toBe(37)
+  })
+
+  it('returns the MP3 guitar manifest on the headless WebKit Playwright UA', () => {
+    const m = pickInstrumentManifest('guitar', WEBKIT_PLAYWRIGHT_UA)
+    expect(m.baseUrl).toContain('guitar-acoustic-mp3')
+    expect(m).toBe(GUITAR_MP3_MANIFEST)
+  })
+
+  it('GUITAR_MP3_MANIFEST.urls has the same 37 keys as SAMPLE_MANIFESTS.guitar.urls (no key drift)', () => {
+    const oggKeys = new Set(Object.keys(SAMPLE_MANIFESTS.guitar.urls))
+    const mp3Keys = new Set(Object.keys(GUITAR_MP3_MANIFEST.urls))
+    expect(mp3Keys.size).toBe(37)
+    expect(oggKeys.size).toBe(37)
+    // Set equality
+    for (const k of oggKeys) expect(mp3Keys.has(k)).toBe(true)
+    for (const k of mp3Keys) expect(oggKeys.has(k)).toBe(true)
+  })
+
+  it('default UA arg (no second argument) returns a guitar manifest with the expected shape', () => {
+    // navigator may or may not be defined in vitest's node env; the function
+    // must not throw and must return a manifest with the guitar shape.
+    const m = pickInstrumentManifest('guitar')
+    expect(m.instrument).toBe('guitar')
+    expect(m.baseUrl).toMatch(/guitar-acoustic-(ogg|mp3)/)
+    expect(Object.keys(m.urls).length).toBe(37)
   })
 })
