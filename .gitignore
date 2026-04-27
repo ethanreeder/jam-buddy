@@ -25,5 +25,6 @@ coverage/
 *.sw?
 .superpowers/
 .playwright-mcp/
+.playwright-trace/
 ladder-preview.png
 answer-mechanic.png
