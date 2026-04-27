@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { ChordPlayer } from './components/ChordPlayer'
+import { ChordTrainer } from './components/ChordTrainer'
 import { Metronome } from './components/Metronome'
 import { ScaleExplorer } from './components/ScaleExplorer'
 import type { Mode } from './types'
@@ -11,6 +12,7 @@ function renderMode(mode: Mode) {
     case 'chord-player': return <ChordPlayer />
     case 'metronome': return <Metronome />
     case 'scale-explorer': return <ScaleExplorer />
+    case 'chord-trainer': return <ChordTrainer />
   }
 }
 
