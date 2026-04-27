@@ -13,7 +13,7 @@ import {
   compareChords,
   DEGREE_SEMITONES_MAJOR,
 } from './chordVocab'
-import type { Chord, DegreeSymbol, Quality, Inversion } from './chordVocab'
+import type { Chord, DegreeSymbol, Quality } from './chordVocab'
 
 // ─── TC-VOCAB-01: chordKey / parseChordKey round-trip ────────────────────────
 describe('TC-VOCAB-01: chordKey / parseChordKey round-trip', () => {
@@ -44,7 +44,7 @@ describe('TC-VOCAB-01: chordKey / parseChordKey round-trip', () => {
   ]
 
   for (const chord of cases) {
-    it(`round-trips ${chordKey ? JSON.stringify(chord) : JSON.stringify(chord)}`, () => {
+    it(`round-trips ${JSON.stringify(chord)}`, () => {
       expect(parseChordKey(chordKey(chord))).toEqual(chord)
     })
   }

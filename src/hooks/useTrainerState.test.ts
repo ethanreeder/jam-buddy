@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // src/hooks/useTrainerState.test.ts — Pure reducer test suite (plan 03-01)
 // Covers every (action, phase) transition + purity guard + SHOW_ANSWER preservation.
 import { describe, it, expect } from 'vitest'

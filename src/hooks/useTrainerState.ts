@@ -97,6 +97,7 @@ export function trainerReducer(state: TrainerState, action: TrainerAction): Trai
       return initialTrainerState
     default: {
       const _exhaustive: never = action
+      void _exhaustive // satisfy TS6133 (noUnusedLocals) while preserving exhaustiveness check
       return state
     }
   }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import type { SpyInstance } from 'vitest'
+import type { MockInstance } from 'vitest'
 import {
   STORAGE_KEY,
   CURRENT_VERSION,
@@ -21,7 +21,7 @@ function makeStub(storedValue: string | null): Pick<Storage, 'getItem' | 'setIte
 
 // ─── Shared warn spy ──────────────────────────────────────────────────────────
 
-let warnSpy: SpyInstance
+let warnSpy: MockInstance
 
 beforeEach(() => {
   warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})

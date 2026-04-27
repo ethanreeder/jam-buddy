@@ -145,9 +145,9 @@ beforeEach(() => {
   } as never)
 
   // Re-install getTransport/getContext/getDraw (clearAllMocks wipes mockReturnValue too)
-  vi.mocked(Tone.getTransport).mockReturnValue(transportMock)
-  vi.mocked(Tone.getContext).mockReturnValue(contextMock)
-  vi.mocked(Tone.getDraw).mockReturnValue(drawMock)
+  vi.mocked(Tone.getTransport).mockReturnValue(transportMock as unknown as ReturnType<typeof Tone.getTransport>)
+  vi.mocked(Tone.getContext).mockReturnValue(contextMock as unknown as ReturnType<typeof Tone.getContext>)
+  vi.mocked(Tone.getDraw).mockReturnValue(drawMock as unknown as ReturnType<typeof Tone.getDraw>)
   vi.mocked(Tone.start).mockResolvedValue(undefined)
 })
 
@@ -341,9 +341,9 @@ describe('AUDIO-05: replay pop mitigation', () => {
     vi.useFakeTimers()
     try {
       // Re-install mocks that may have been cleared
-      vi.mocked(Tone.getTransport).mockReturnValue(transportMock)
-      vi.mocked(Tone.getContext).mockReturnValue(contextMock)
-      vi.mocked(Tone.getDraw).mockReturnValue(drawMock)
+      vi.mocked(Tone.getTransport).mockReturnValue(transportMock as unknown as ReturnType<typeof Tone.getTransport>)
+      vi.mocked(Tone.getContext).mockReturnValue(contextMock as unknown as ReturnType<typeof Tone.getContext>)
+      vi.mocked(Tone.getDraw).mockReturnValue(drawMock as unknown as ReturnType<typeof Tone.getDraw>)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       vi.mocked(Tone.Part).mockImplementation(function (this: any, cb: (time: unknown, evt: unknown) => void) {
         partCallbackStore.fn = cb
