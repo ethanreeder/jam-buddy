@@ -23,7 +23,7 @@
  *   8. Take a fullPage screenshot
  *
  * WebKit additionally:
- *   - Toggle Instrument → Guitar; assert Safari note 'OGG-only' is visible
+ *   - Toggle Instrument → Guitar; assert MP3-fallback note is visible (Plan 05-02 DP-2)
  *   - Toggle back to Piano (so Play uses a working sample pack)
  *
  * Usage: node scripts/trainer-smoke.mjs

@@ -1,0 +1,41 @@
+[
+  {
+    "name": "chromium",
+    "errors": [],
+    "webkitGuitarNoteVisible": null,
+    "requiredDoubleClick": false,
+    "screenshot": ".playwright-trace/chromium-end.png",
+    "stages": [
+      "navigated",
+      "mounted",
+      "preset-applied",
+      "play-clicked-1",
+      "sampler-ready",
+      "guessing-phase",
+      "revealed-phase",
+      "idle-returned",
+      "screenshot"
+    ],
+    "status": "pass"
+  },
+  {
+    "name": "webkit",
+    "errors": [],
+    "webkitGuitarNoteVisible": true,
+    "requiredDoubleClick": false,
+    "screenshot": ".playwright-trace/webkit-end.png",
+    "stages": [
+      "navigated",
+      "mounted",
+      "preset-applied",
+      "webkit-guitar-note-checked",
+      "play-clicked-1",
+      "sampler-ready",
+      "guessing-phase",
+      "revealed-phase",
+      "idle-returned",
+      "screenshot"
+    ],
+    "status": "pass"
+  }
+]
