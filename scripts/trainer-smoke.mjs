@@ -97,8 +97,10 @@ async function runBrowser(name, launcher) {
       stages.push('webkit-guitar-note-checked')
     }
 
-    // 3. First Play click: triggers lazy sample load; in headless mode this
-    //    almost always hits the stale-wrapper race and early-returns.
+    // 3. First Play click: triggers lazy sample load.
+    //    Plan 05-02 DP-1 closed the headless stale-wrapper race; the wrapper now
+    //    exposes status via getters so post-await reads are live. A single Play
+    //    click should now suffice.
     const playBtn = page.getByRole('button', { name: /^play$/i })
     await playBtn.click()
     console.log(`[${name}] first Play click — awaiting Sampler:ready`)
@@ -113,15 +115,19 @@ async function runBrowser(name, launcher) {
     await page.waitForTimeout(500) // let React commit + bindSampler fire
     stages.push('sampler-ready')
 
-    // 5. Did the first click actually start a round? (Maybe the race didn't fire.)
-    const startedAfterFirst = await page.getByRole('button', { name: /show answer/i }).isVisible().catch(() => false)
-    if (!startedAfterFirst) {
+    // 5. Did the first click actually dispatch a round?
+    //    Replay button is visible in any phase !== 'idle' (RoundPlayer.tsx) —
+    //    so its presence proves play() got past the status guard. If it's
+    //    missing, the headless race fired (regression of the DP-1 fix); fall
+    //    back to a second click and flag the regression.
+    const replayVisible = await page.getByRole('button', { name: /^replay$/i }).isVisible().catch(() => false)
+    if (!replayVisible) {
       requiredFirstClick.push(true)
       await playBtn.click()
-      console.log(`[${name}] second Play click — awaiting guessing phase`)
+      console.log(`[${name}] race regression — second Play click required`)
       stages.push('play-clicked-2')
     } else {
-      console.log(`[${name}] first click sufficed (no race) — already in guessing phase`)
+      console.log(`[${name}] first click sufficed (round dispatched) — awaiting guessing phase`)
     }
 
     await page.getByRole('button', { name: /show answer/i }).waitFor({ state: 'visible', timeout: 35000 })
