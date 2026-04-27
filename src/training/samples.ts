@@ -7,7 +7,12 @@
  * Values are CDN filenames verbatim:
  *   'Cs3.ogg', 'Ds4.ogg', 'Fs2.ogg', 'Gs3.ogg', 'As4.ogg'
  * baseUrl MUST end with '/'.
+ *
+ * Plan 05-02 DP-2: GUITAR_MP3_MANIFEST + pickInstrumentManifest selector
+ * provide a Safari/WebKit MP3 fallback (Vorbis OGG cannot be decoded by Safari).
  */
+
+import { isSafari } from '../utils/browser'
 
 export type Instrument = 'piano' | 'guitar'
 
@@ -110,3 +115,76 @@ export const SAMPLE_MANIFESTS: Record<Instrument, SampleManifest> = {
     licenseNote: 'tonejs-instrument-guitar-acoustic-ogg — MIT/CC BY 3.0; U of Iowa samples (public domain)',
   },
 } as const
+
+/**
+ * MP3 guitar fallback for Safari/WebKit (DP-2 — Plan 05-02).
+ *
+ * Real Safari cannot decode Vorbis OGG, so the OGG package above fails to
+ * load on iOS/desktop Safari. The MP3 package `tonejs-instrument-guitar-acoustic-mp3`
+ * has the same 37-note coverage. Version 1.1.2 verified on jsDelivr during
+ * planning — same Cs/Ds/Fs/Gs/As filename convention as the OGG package.
+ */
+export const GUITAR_MP3_MANIFEST: SampleManifest = {
+  instrument: 'guitar',
+  baseUrl: 'https://cdn.jsdelivr.net/npm/tonejs-instrument-guitar-acoustic-mp3@1.1.2/',
+  urls: {
+    'A2': 'A2.mp3',
+    'A#2': 'As2.mp3',
+    'B2': 'B2.mp3',
+    'C3': 'C3.mp3',
+    'C#3': 'Cs3.mp3',
+    'D2': 'D2.mp3',
+    'D#2': 'Ds2.mp3',
+    'E2': 'E2.mp3',
+    'F2': 'F2.mp3',
+    'F#2': 'Fs2.mp3',
+    'G2': 'G2.mp3',
+    'G#2': 'Gs2.mp3',
+    'A3': 'A3.mp3',
+    'A#3': 'As3.mp3',
+    'B3': 'B3.mp3',
+    'C4': 'C4.mp3',
+    'C#4': 'Cs4.mp3',
+    'D3': 'D3.mp3',
+    'D#3': 'Ds3.mp3',
+    'E3': 'E3.mp3',
+    'F3': 'F3.mp3',
+    'F#3': 'Fs3.mp3',
+    'G3': 'G3.mp3',
+    'G#3': 'Gs3.mp3',
+    'A4': 'A4.mp3',
+    'A#4': 'As4.mp3',
+    'B4': 'B4.mp3',
+    'C5': 'C5.mp3',
+    'C#5': 'Cs5.mp3',
+    'D4': 'D4.mp3',
+    'D#4': 'Ds4.mp3',
+    'E4': 'E4.mp3',
+    'F4': 'F4.mp3',
+    'F#4': 'Fs4.mp3',
+    'G4': 'G4.mp3',
+    'G#4': 'Gs4.mp3',
+    'D5': 'D5.mp3',
+  },
+  licenseNote:
+    'tonejs-instrument-guitar-acoustic-mp3 — MIT/CC BY 3.0; U of Iowa samples (public domain)',
+} as const
+
+/**
+ * Selects the right manifest for the current browser.
+ *
+ *   - Piano is unaffected (already MP3 — Salamander).
+ *   - Guitar on Safari/WebKit returns the MP3 manifest (Vorbis OGG fails to decode).
+ *   - Guitar elsewhere returns the OGG manifest (smaller, identical key coverage).
+ *
+ * `ua` defaults to `navigator.userAgent` when available; in non-browser
+ * environments (e.g. Vitest's node project) it defaults to the empty string,
+ * which `isSafari` treats as "not Safari" — so OGG is selected.
+ */
+export function pickInstrumentManifest(
+  instrument: Instrument,
+  ua: string = typeof navigator !== 'undefined' ? navigator.userAgent : '',
+): SampleManifest {
+  if (instrument === 'guitar' && isSafari(ua)) return GUITAR_MP3_MANIFEST
+  return SAMPLE_MANIFESTS[instrument]
+}

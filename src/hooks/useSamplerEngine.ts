@@ -10,7 +10,7 @@
 
 import { useRef, useState, useEffect } from 'react'
 import * as Tone from 'tone'
-import { SAMPLE_MANIFESTS } from '../training/samples'
+import { pickInstrumentManifest } from '../training/samples'
 import type { Instrument } from '../training/samples'
 
 export type { Instrument } from '../training/samples'
@@ -95,7 +95,8 @@ export class SamplerEngineCore {
     this.error = null
     this.onChange()
 
-    const manifest = SAMPLE_MANIFESTS[instrument]
+    // Plan 05-02 DP-2: pick MP3 fallback on Safari/WebKit; OGG everywhere else.
+    const manifest = pickInstrumentManifest(instrument)
 
     return new Promise<void>((resolve, reject) => {
       const sampler = new Tone.Sampler({
