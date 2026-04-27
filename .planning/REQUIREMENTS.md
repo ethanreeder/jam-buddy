@@ -22,7 +22,7 @@
 
 - [x] **VOICE-01**: Piano voicings stack notes from the bass pitch upward according to the inversion
 - [x] **VOICE-02**: Guitar voicings use idiomatic recipes per `(quality, inversion)` (e.g. open C major → E2-C3-E3-G3-C4-E4)
-- [x] **VOICE-03**: Guitar voicings stay within the available sample range (A2–A4 natural) so pitch-shifting artifacts never ship
+- [x] **VOICE-03**: Guitar voicings stay within the available sample range (E2–A4 natural, with overage to D5 acceptable per the actual `tonejs-instrument-guitar-acoustic-{ogg,mp3}` 37-note manifest) so pitch-shifting artifacts never ship
 
 ### Presets & Chord-Set Selection
 
