@@ -10,6 +10,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'chord-player', label: 'Chord Player', icon: '🎸' },
   { id: 'metronome', label: 'Metronome', icon: '🥁' },
   { id: 'scale-explorer', label: 'Scale Explorer', icon: '🎹' },
+  { id: 'chord-trainer', label: 'Chord Trainer', icon: '🎯' },
 ]
 
 interface SidebarProps {

@@ -1,4 +1,4 @@
-export type Mode = 'chord-player' | 'metronome' | 'scale-explorer'
+export type Mode = 'chord-player' | 'metronome' | 'scale-explorer' | 'chord-trainer'
 
 export type TimeSignature = '4/4' | '3/4' | '6/8' | '2/4'
 
