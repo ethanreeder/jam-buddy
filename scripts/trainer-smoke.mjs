@@ -86,7 +86,8 @@ async function runBrowser(name, launcher) {
     if (name === 'webkit') {
       await page.getByRole('button', { name: 'Guitar' }).click()
       try {
-        await page.getByText(/OGG-only and Safari/i).waitFor({ timeout: 3000 })
+        // Plan 05-02: Safari now uses MP3 fallback; positive-framing copy.
+        await page.getByText(/MP3 samples on Safari/i).waitFor({ timeout: 3000 })
         webkitGuitarNoteVisible = true
       } catch {
         webkitGuitarNoteVisible = false

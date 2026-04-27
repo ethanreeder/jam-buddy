@@ -143,7 +143,7 @@ export function RoundControls({ value, onChange }: RoundControlsProps) {
         </div>
         {safari && (
           <p className="text-xs text-amber-400/80 mt-1">
-            Currently audio is OGG-only and Safari can&apos;t decode; piano works fine
+            Guitar uses MP3 samples on Safari for full compatibility.
           </p>
         )}
       </section>

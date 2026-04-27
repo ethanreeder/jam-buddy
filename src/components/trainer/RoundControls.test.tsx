@@ -138,16 +138,16 @@ describe('RoundControls', () => {
       expect(updater(prefs)).toEqual({ ...prefs, instrument: 'guitar' })
     })
 
-    it('renders Safari note when isSafari() === true', () => {
+    it('renders Safari note (MP3 fallback) when isSafari() === true', () => {
       vi.mocked(isSafari).mockReturnValue(true)
       render(<RoundControls value={getPrefs()} onChange={vi.fn()} />)
-      expect(screen.getByText(/OGG-only and Safari/i)).toBeInTheDocument()
+      expect(screen.getByText(/MP3 samples on Safari/i)).toBeInTheDocument()
     })
 
     it('does NOT render Safari note when isSafari() === false', () => {
       vi.mocked(isSafari).mockReturnValue(false)
       const { container } = render(<RoundControls value={getPrefs()} onChange={vi.fn()} />)
-      expect(container.textContent).not.toMatch(/OGG-only/i)
+      expect(container.textContent).not.toMatch(/MP3 samples on Safari/i)
     })
   })
 
