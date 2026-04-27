@@ -71,10 +71,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. StatsView accuracy heatmap grays out cells below `minExposures` (8); weak-chords list matches chords below 75% rolling accuracy with ≥ 8 exposures
   5. Preset replace-on-click vs. modifier-key stack both work; a "chord set replaced" indicator prevents accidental replacement
 **Plans**: 5 plans
-- [ ] 04-01-PLAN.md — Wave 1: Test infra migration (vitest projects[] + RTL/jsdom devDeps + test-setup) + scaffolds (useKeyboardShortcuts, isSafari, trainer-smoke harness placeholder)
-- [ ] 04-02-PLAN.md — Wave 2: Leaf cluster A — RoundPlayer + RoundControls + StatsView (covers ANSWER-06, STATS-05)
-- [ ] 04-03-PLAN.md — Wave 2: Leaf cluster B — ChordSetPanel + AnswerGrid + FeedbackPanel + chordVocab additive sort helpers (covers ANSWER-01..05, ANSWER-07)
-- [ ] 04-04-PLAN.md — Wave 3: ChordTrainer root composition + trainer-smoke-entry mount swap
+- [x] 04-01-PLAN.md — Wave 1: Test infra migration (vitest projects[] + RTL/jsdom devDeps + test-setup) + scaffolds (useKeyboardShortcuts, isSafari, trainer-smoke harness placeholder)
+- [x] 04-02-PLAN.md — Wave 2: Leaf cluster A — RoundPlayer + RoundControls + StatsView (covers ANSWER-06, STATS-05)
+- [x] 04-03-PLAN.md — Wave 2: Leaf cluster B — ChordSetPanel + AnswerGrid + FeedbackPanel + chordVocab additive sort helpers (covers ANSWER-01..05, ANSWER-07)
+- [x] 04-04-PLAN.md — Wave 3: ChordTrainer root composition + trainer-smoke-entry mount swap
 - [ ] 04-05-PLAN.md — Wave 4: Playwright smoke session (Chromium + WebKit) + 04-SMOKE-RESULTS.md (has human-verify checkpoint)
 
 ### Phase 5: Integration
@@ -94,8 +94,8 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Pure Domain | 6/7 | Complete    | 2026-04-26 |
+| 1. Pure Domain | 7/7 | Complete    | 2026-04-26 |
 | 2. Sampler Engine | 3/3 | Complete    | 2026-04-26 |
 | 3. State Machine + Round Player | 2/2  | Complete    | 2026-04-26 |
-| 4. UI Components | 3/5 | In Progress|  |
+| 4. UI Components | 4/5 | In Progress|  |
 | 5. Integration | 0/TBD | Not started | - |

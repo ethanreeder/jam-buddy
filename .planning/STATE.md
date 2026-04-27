@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: planning
-stopped_at: Completed 04-ui-components plan 02 (RoundPlayer + RoundControls + StatsView leaf components with 36 RTL tests; ANSWER-06 + STATS-05 covered; AUDIO-06 + Phase 2/3 lock invariant holds)
-last_updated: "2026-04-27T07:34:00.000Z"
-last_activity: 2026-04-27 — Plan 04-02 complete; RoundPlayer + RoundControls + StatsView leaf components built with 36 RTL/jest-dom/user-event tests (ANSWER-06 + STATS-05 covered); pure-prop contract intact; locked-files diff empty
+status: completed
+stopped_at: Completed 04-ui-components plan 04 (ChordTrainer composition root + trainer-smoke wired with <ChordTrainer />; 8 RTL tests via vi.mock; locked component contract holds; AUDIO-06 + Phase 2/3 + sub-component locks intact; 504/504 tests pass)
+last_updated: "2026-04-27T16:12:58.026Z"
+last_activity: 2026-04-27 — Plan 04-04 complete; ChordTrainer.tsx composes all 6 trainer sub-panels; trainer-smoke harness now mounts <ChordTrainer />; 8 new RTL tests via vi.mock; locked component contract + AUDIO-06 + Phase 2/3 + sub-component locks intact; 504/504 tests pass
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 17
-  completed_plans: 16
-  percent: 94
+  completed_plans: 17
+  percent: 100
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-25)
 
 **Core value:** The user can build instantaneous chord-recognition skill through unlimited self-paced reps, with a chord vocabulary that scales from triads to sus/9/13/m7b5/dim7 and supports inversions — using real instrument samples (piano default, guitar selectable).
-**Current focus:** Phase 4 — UI Components (Plans 04-01 + 04-02 complete; 04-03 finalizing in parallel; 04-04 ChordTrainer root + 04-05 next)
+**Current focus:** Phase 4 — UI Components (Plans 04-01 through 04-04 complete; 04-05 trainer-smoke session next)
 
 ## Current Position
 
-Phase: 4 of 5 (UI Components — Plans 04-01 + 04-02 complete; 04-03 in flight in parallel)
-Plan: 4 of 5 in Phase 4 (after 04-03 lands: Plan 04-04 ChordTrainer root composition — wires useTrainer() to RoundPlayer + RoundControls + StatsView + ChordSetPanel + AnswerGrid + FeedbackPanel)
-Status: Plan 04-02 complete — RoundPlayer + RoundControls + StatsView leaf components with 36 RTL/jest-dom/user-event tests (ANSWER-06 + STATS-05 covered); pure-prop contract intact (no useTrainer composition-hook imports); AUDIO-06 + Phase 2/3 file-lock invariant holds
-Last activity: 2026-04-27 — Plan 04-02 complete; RoundPlayer + RoundControls + StatsView leaf components built with 36 RTL/jest-dom/user-event tests (ANSWER-06 + STATS-05 covered); pure-prop contract intact; locked-files diff empty
+Phase: 4 of 5 (UI Components — Plans 04-01, 04-02, 04-03, 04-04 complete; 04-05 next)
+Plan: 5 of 5 in Phase 4 (Plan 04-05 — trainer-smoke Playwright session against the now-wired ChordTrainer mount)
+Status: Plan 04-04 complete — ChordTrainer composition root wires useTrainer to all 6 sub-panels; trainer-smoke-entry.tsx now mounts <ChordTrainer />; 8 RTL tests via vi.mock (composition + Play wiring + canPlay gate + toggle add/remove + preset replace/shift-stack); locked component contract holds (ChordTrainer is the ONLY value-layer useTrainer consumer); AUDIO-06 + Phase 2/3 + sub-component lock invariant holds; 504/504 tests pass
+Last activity: 2026-04-27 — Plan 04-04 complete; ChordTrainer.tsx composes all 6 trainer sub-panels; trainer-smoke harness now mounts the real trainer; 8 new RTL tests; locked-files diff empty across hooks, sub-components, App/main/Sidebar
 
-Progress: [█████████░] 94%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -64,6 +64,7 @@ Progress: [█████████░] 94%
 | Phase 03-state-machine-round-player P02 | 11 min | 3 tasks | 2 files |
 | Phase 04-ui-components P01 | 6 min | 4 tasks | 12 files |
 | Phase 04-ui-components P02 | ~9 min | 3 tasks (each split RED+GREEN) | 6 files |
+| Phase 04-ui-components P04 | 3min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -116,6 +117,9 @@ Recent decisions affecting current work:
 - [Phase 04-ui-components]: accuracyColor exported helper uses literal Tailwind class strings only (Pitfall 5 protection); 4 thresholds tested at boundaries (exposures<8, accuracy<0.5, accuracy<0.75, accuracy>=0.75) including exact-50% and exact-75% transitions
 - [Phase 04-ui-components]: vi.spyOn(window, 'confirm').mockReturnValueOnce(true|false) with both branches asserted in same test suite for confirm-gated reset paths (mandatory must-have for STATS-05)
 - [Phase 04-ui-components]: vi.mock('../../utils/browser') hoisted before imports + per-test vi.mocked(isSafari).mockReturnValue toggling for Safari-conditional UI rendering branches; both true/false branches asserted in RoundControls.test.tsx
+- [Phase 04-ui-components]: ChordTrainer is the ONLY component-layer caller of useTrainer (locked component contract / Pitfall 9 verified by grep); 6 sub-panels remain pure-prop / callback
+- [Phase 04-ui-components]: onResetStats writes empty stats via persistence + window.location.reload — does NOT extend the Phase 3 useTrainer surface (lock holds); honors CONTEXT.md YAGNI-on-undo
+- [Phase 04-ui-components]: File-private toggleChord/unionChords helpers in ChordTrainer.tsx encode PRESET-03 replace vs shift-stack-with-dedupe-union semantics — single-call-site, KISS, not exported
 
 ### Pending Todos
 
@@ -132,6 +136,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-04-27T07:34:00.000Z
-Stopped at: Completed 04-ui-components plan 02 (RoundPlayer + RoundControls + StatsView leaf components with 36 RTL tests; ANSWER-06 + STATS-05 covered; AUDIO-06 + Phase 2/3 lock invariant holds)
+Last session: 2026-04-27T16:12:58.024Z
+Stopped at: Completed 04-ui-components plan 04 (ChordTrainer composition root + trainer-smoke wired with <ChordTrainer />; 8 RTL tests via vi.mock; locked component contract holds; AUDIO-06 + Phase 2/3 + sub-component locks intact; 504/504 tests pass)
 Resume file: None
