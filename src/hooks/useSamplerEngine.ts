@@ -259,10 +259,21 @@ export function useSamplerEngine(): SamplerEngine {
 
   const core = coreRef.current
 
+  // Plan 05-02 DP-1: expose status/error/currentInstrument as getters so the
+  // wrapper, even if its object identity is captured by a downstream consumer
+  // (e.g. TrainerCore.sampler), reflects the live SamplerEngineCore state on
+  // every property read. Closes the headless-only stale-snapshot race where
+  // play() resumed after `await loadInstrument()` and read a frozen 'loading'.
   return {
-    status: core.status,
-    error: core.error,
-    currentInstrument: core.currentInstrument,
+    get status() {
+      return core.status
+    },
+    get error() {
+      return core.error
+    },
+    get currentInstrument() {
+      return core.currentInstrument
+    },
     loadInstrument: (instrument) => core.loadInstrument(instrument),
     playChord: (notes, durationBars, time) => core.playChord(notes, durationBars, time),
     playProgression: (voicedChords, tempo, onChordStart) =>
