@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: planning
-stopped_at: Completed 04-ui-components plan 01 (Vitest projects[] migration + RTL/jsdom devDeps + useKeyboardShortcuts + isSafari + trainer-smoke placeholder; 424/424 tests passing)
-last_updated: "2026-04-26T23:49:08.238Z"
-last_activity: 2026-04-26 — Plan 04-01 complete; Vitest projects[] migration + RTL/jsdom devDeps + useKeyboardShortcuts + isSafari + trainer-smoke placeholder; 424/424 tests passing; AUDIO-06 invariant holds
+stopped_at: Completed 04-ui-components plan 02 (RoundPlayer + RoundControls + StatsView leaf components with 36 RTL tests; ANSWER-06 + STATS-05 covered; AUDIO-06 + Phase 2/3 lock invariant holds)
+last_updated: "2026-04-27T07:34:00.000Z"
+last_activity: 2026-04-27 — Plan 04-02 complete; RoundPlayer + RoundControls + StatsView leaf components built with 36 RTL/jest-dom/user-event tests (ANSWER-06 + STATS-05 covered); pure-prop contract intact; locked-files diff empty
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 17
-  completed_plans: 14
-  percent: 82
+  completed_plans: 16
+  percent: 94
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-25)
 
 **Core value:** The user can build instantaneous chord-recognition skill through unlimited self-paced reps, with a chord vocabulary that scales from triads to sus/9/13/m7b5/dim7 and supports inversions — using real instrument samples (piano default, guitar selectable).
-**Current focus:** Phase 4 — UI Components (Plan 04-01 test infra + scaffolds complete)
+**Current focus:** Phase 4 — UI Components (Plans 04-01 + 04-02 complete; 04-03 finalizing in parallel; 04-04 ChordTrainer root + 04-05 next)
 
 ## Current Position
 
-Phase: 4 of 5 (UI Components — Plan 04-01 of 5 complete)
-Plan: 2 of 5 in Phase 4 (next up: Plan 04-02 leaf components — RoundPlayer, AnswerGrid, FeedbackPanel, StatsView)
-Status: Plan 04-01 complete — Vitest 4 projects[] (unit/node + component/jsdom), RTL/jsdom devDeps, useKeyboardShortcuts hook, isSafari helper, trainer-smoke placeholder harness; 424/424 tests passing; AUDIO-06 invariant intact
-Last activity: 2026-04-26 — Plan 04-01 complete; Vitest projects[] migration + RTL/jsdom devDeps + useKeyboardShortcuts + isSafari + trainer-smoke placeholder; 424/424 tests passing; AUDIO-06 invariant holds
+Phase: 4 of 5 (UI Components — Plans 04-01 + 04-02 complete; 04-03 in flight in parallel)
+Plan: 4 of 5 in Phase 4 (after 04-03 lands: Plan 04-04 ChordTrainer root composition — wires useTrainer() to RoundPlayer + RoundControls + StatsView + ChordSetPanel + AnswerGrid + FeedbackPanel)
+Status: Plan 04-02 complete — RoundPlayer + RoundControls + StatsView leaf components with 36 RTL/jest-dom/user-event tests (ANSWER-06 + STATS-05 covered); pure-prop contract intact (no useTrainer composition-hook imports); AUDIO-06 + Phase 2/3 file-lock invariant holds
+Last activity: 2026-04-27 — Plan 04-02 complete; RoundPlayer + RoundControls + StatsView leaf components built with 36 RTL/jest-dom/user-event tests (ANSWER-06 + STATS-05 covered); pure-prop contract intact; locked-files diff empty
 
-Progress: [████████░░] 82%
+Progress: [█████████░] 94%
 
 ## Performance Metrics
 
@@ -63,6 +63,7 @@ Progress: [████████░░] 82%
 | Phase 03-state-machine-round-player P01 | 3 min | 2 tasks | 2 files |
 | Phase 03-state-machine-round-player P02 | 11 min | 3 tasks | 2 files |
 | Phase 04-ui-components P01 | 6 min | 4 tasks | 12 files |
+| Phase 04-ui-components P02 | ~9 min | 3 tasks (each split RED+GREEN) | 6 files |
 
 ## Accumulated Context
 
@@ -110,6 +111,11 @@ Recent decisions affecting current work:
 - [Phase 04-ui-components]: useKeyboardShortcuts uses handler-ref pattern (useRef + assign on every render) to prevent stale-closure bugs; INPUT/TEXTAREA/SELECT/contenteditable suppression matches ChordPlayer.tsx convention
 - [Phase 04-ui-components]: Trainer-smoke harness scaffolded with placeholder mount in plan 04-01; ChordTrainer wiring deferred to plan 04-04 per phase plan — keeps 04-01 a strict infra plan
 - [Phase 04-ui-components]: Pre-existing peer-dep (vite 8 vs @tailwindcss/vite ^7) and pre-existing tsc-b errors logged in deferred-items.md; locked-files invariant prevented inline fixes for the _exhaustive: never sentinel in useTrainerState.ts
+- [Phase 04-ui-components]: Leaf components are stateless pure-prop with no useTrainer composition-hook imports (Pitfall 9 — locked component contract). Edits flow through onChange(updater) callback shape that maps directly to UseTrainer.setPrefs. Verified by grep across RoundPlayer/RoundControls/StatsView
+- [Phase 04-ui-components]: StatsView heatmap drops inversion via `${degree}:${quality}` groupKey (aggregate-over-inversions per 04-RESEARCH.md Open Q recommendation); weak-list keeps full Chord with inversion since weakChords() returns Chord[] from Phase 1 unchanged
+- [Phase 04-ui-components]: accuracyColor exported helper uses literal Tailwind class strings only (Pitfall 5 protection); 4 thresholds tested at boundaries (exposures<8, accuracy<0.5, accuracy<0.75, accuracy>=0.75) including exact-50% and exact-75% transitions
+- [Phase 04-ui-components]: vi.spyOn(window, 'confirm').mockReturnValueOnce(true|false) with both branches asserted in same test suite for confirm-gated reset paths (mandatory must-have for STATS-05)
+- [Phase 04-ui-components]: vi.mock('../../utils/browser') hoisted before imports + per-test vi.mocked(isSafari).mockReturnValue toggling for Safari-conditional UI rendering branches; both true/false branches asserted in RoundControls.test.tsx
 
 ### Pending Todos
 
@@ -126,6 +132,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-04-26T23:49:08.235Z
-Stopped at: Completed 04-ui-components plan 01 (Vitest projects[] migration + RTL/jsdom devDeps + useKeyboardShortcuts + isSafari + trainer-smoke placeholder; 424/424 tests passing)
+Last session: 2026-04-27T07:34:00.000Z
+Stopped at: Completed 04-ui-components plan 02 (RoundPlayer + RoundControls + StatsView leaf components with 36 RTL tests; ANSWER-06 + STATS-05 covered; AUDIO-06 + Phase 2/3 lock invariant holds)
 Resume file: None
