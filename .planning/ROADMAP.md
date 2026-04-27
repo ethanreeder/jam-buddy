@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Pure Domain** - All `src/training/` modules built and unit-tested; sharp-canonical spelling and version-in-body localStorage locked as load-bearing early decisions (completed 2026-04-26)
 - [x] **Phase 2: Sampler Engine** - `useSamplerEngine.ts` with all four Tone.js pitfalls handled; both instruments load from CDN; sample budget verified (combined 8.17 MB ≤ 10 MB); chord-player byte-identical (completed 2026-04-26)
 - [x] **Phase 3: State Machine + Round Player** - `useTrainerState.ts` FSM + `useTrainer.ts` composition hook + TrainerCore class; Play / Replay / Show Answer / Next functional; AUDIO_FINISHED via scheduleOnce + Tone.Draw; 1500ms wrong-attempt timer; lazy-then-eager instrument lifecycle (completed 2026-04-26, awaiting /gsd:verify-work gate)
-- [ ] **Phase 4: UI Components** - All six trainer sub-components rendered against stable hooks; full session loop playable in-browser
+- [x] **Phase 4: UI Components** - All seven trainer components rendered against stable hooks; full session loop driveable in Chromium + WebKit via scripts/trainer-smoke.mjs
 - [ ] **Phase 5: Integration** - `ChordTrainer.tsx` composed; three surgical additive edits to existing files; Playwright integration test passing
 
 ## Phase Details
@@ -97,5 +97,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Pure Domain | 7/7 | Complete    | 2026-04-26 |
 | 2. Sampler Engine | 3/3 | Complete    | 2026-04-26 |
 | 3. State Machine + Round Player | 2/2  | Complete    | 2026-04-26 |
-| 4. UI Components | 4/5 | In Progress|  |
+| 4. UI Components | 5/5 | Complete    | 2026-04-27 |
 | 5. Integration | 0/TBD | Not started | - |
