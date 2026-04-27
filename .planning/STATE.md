@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in_progress
-stopped_at: Completed 05-integration plan 01 (Mode wiring + DP-4 doc fix; 513/513 tests; locked-files invariant intact)
-last_updated: "2026-04-27T17:04:06.684Z"
-last_activity: 2026-04-27 — Plan 05-01 complete; ChordTrainer wired into Sidebar+App.tsx, VOICE-03 reconciled (DP-4 closed). Next: Plan 05-02 (Playwright integration test + DP-1 + DP-2).
+stopped_at: Completed 05-integration plan 02 (DP-1 + DP-2; 524/524 tests; smoke driver single-click pass on Chromium + WebKit; locked-files invariant intact)
+last_updated: "2026-04-27T17:18:06.382Z"
+last_activity: "2026-04-27 — Plan 05-02 complete; DP-1 + DP-2 closed; smoke driver single-click pass. Next: Plan 05-03 (DP-3 + TEST-02)."
 progress:
   total_phases: 5
   completed_phases: 4
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-25)
 
 **Core value:** The user can build instantaneous chord-recognition skill through unlimited self-paced reps, with a chord vocabulary that scales from triads to sus/9/13/m7b5/dim7 and supports inversions — using real instrument samples (piano default, guitar selectable).
-**Current focus:** Phase 5 — Integration. Plan 05-01 COMPLETE (ChordTrainer wired into production app via Sidebar nav + App.tsx switch; VOICE-03 wording reconciled). Next: Plan 05-02 (Playwright integration test + DP-1 headless race fix + DP-2 Safari MP3 fallback).
+**Current focus:** Phase 5 — Integration. Plan 05-02 COMPLETE (DP-1 stale-wrapper race closed via wrapper-level property getters; DP-2 Safari MP3 fallback wired via additive pickInstrumentManifest selector). Next: Plan 05-03 (DP-3 build cleanup + TEST-02 Playwright integration test).
 
 ## Current Position
 
-Phase: 5 of 5 (Integration — IN PROGRESS; 1/3 plans complete: 05-01 done)
-Plan: 1 of 3 in Phase 5 done — Mode wiring (Sidebar entry + App.tsx switch case + VOICE-03 doc fix)
-Status: Plan 05-01 complete — ChordTrainer reachable from production sidebar; 4-mode regression coverage in place (Sidebar.test.tsx + App.test.tsx); 513/513 tests pass (504 baseline + 9 new). Locked-files invariant verified intact across nashville.ts, ChordPlayer.tsx, Metronome.tsx, ScaleExplorer.tsx, useAudioEngine.ts. DP-4 closed (VOICE-03 wording → E2-A4). Open Phase 5 work: 05-02 (Playwright + DP-1 + DP-2), 05-03 (DP-3 build cleanup).
-Last activity: 2026-04-27 — Plan 05-01 complete; ChordTrainer wired into Sidebar+App.tsx, VOICE-03 reconciled (DP-4 closed). Next: Plan 05-02 (Playwright integration test + DP-1 + DP-2).
+Phase: 5 of 5 (Integration — IN PROGRESS; 2/3 plans complete: 05-01 + 05-02 done)
+Plan: 2 of 3 in Phase 5 done — Audio polish (DP-1 wrapper getters + DP-2 MP3 manifest + selector + smoke driver upgrade)
+Status: Plan 05-02 complete — useSamplerEngine wrapper now exposes status/error/currentInstrument as property getters (live reads); GUITAR_MP3_MANIFEST + pickInstrumentManifest(instrument, ua) selector added (additive — SAMPLE_MANIFESTS unchanged); useSamplerEngine.loadInstrument routes through the selector; isSafari extended to accept optional UA arg; RoundControls Safari note rephrased to MP3-positive framing. 524/524 tests pass (513 baseline + 11 new: 8 selector + 3 race-simulation). Smoke driver: single Play click suffices on Chromium AND WebKit (requiredDoubleClick: false on both); webkitGuitarNoteVisible: true (matches new MP3 copy). All 104 sample URLs HEAD-fetch 200 (30 piano + 37 OGG + 37 MP3). Locked-files invariant intact across nashville.ts/ChordPlayer.tsx/Metronome.tsx/ScaleExplorer.tsx/useAudioEngine.ts. useTrainer.ts byte-identical (option (a) succeeded). Open Phase 5 work: 05-03 (DP-3 build cleanup + TEST-02 Playwright integration test).
+Last activity: 2026-04-27 — Plan 05-02 complete; DP-1 + DP-2 closed; smoke driver single-click pass. Next: Plan 05-03 (DP-3 + TEST-02).
 
 Progress: [█████████░] 95%
 
@@ -67,6 +67,7 @@ Progress: [█████████░] 95%
 | Phase 04-ui-components P04 | 3min | 2 tasks | 3 files |
 | Phase 04-ui-components P05 | 25min | 3 tasks | 4 files |
 | Phase 05-integration P01 | 3 min | 3 tasks | 7 files |
+| Phase 05-integration P02 | 8 | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -126,23 +127,24 @@ Recent decisions affecting current work:
 - [Phase 05-integration]: Plan 05-01 — Mode integration is purely additive: Mode union appends 'chord-trainer', Sidebar NAV_ITEMS appends one entry, App.tsx adds 1 import + 1 switch case. Locked-files invariant intact across nashville.ts/ChordPlayer.tsx/Metronome.tsx/ScaleExplorer.tsx/useAudioEngine.ts.
 - [Phase 05-integration]: Plan 05-01 — vitest.config.ts component-project include extended with 'src/*.test.tsx' so root-level App.test.tsx is discovered (Rule 3 deviation). Existing test discovery semantics unchanged.
 - [Phase 05-integration]: Plan 05-01 — App.tsx route test pattern: vi.mock all 4 mode children at module top with identifiable headings; asserts routing without booting Tone.js / sample manifests (mirrors Phase 4 ChordTrainer.test.tsx pattern).
+- [Phase 05-integration]: Plan 05-02 — DP-1 headless race fix uses wrapper-level property getters (Open Question option a); useTrainer.ts byte-identical, SamplerEngine interface unchanged
+- [Phase 05-integration]: Plan 05-02 — DP-2 MP3 fallback via additive pickInstrumentManifest(instrument, ua) selector; tonejs-instrument-guitar-acoustic-mp3@1.1.2 (37 keys = OGG package); piano path-independent
+- [Phase 05-integration]: Plan 05-02 — isSafari extended to accept optional UA arg so manifest selector can be unit-tested with hardcoded UA strings (no global stubbing); existing call sites unchanged
+- [Phase 05-integration]: Plan 05-02 — Smoke driver detection switched from Show-Answer-visibility (false-positive during 12s audio window) to Replay-button-visibility (immediate signal that state.phase !== idle)
 
 ### Pending Todos
 
-- **Phase 3 verification next** — run `/gsd:verify-work` to gate Phase 3 (all 12 requirements covered: PLAYER-03 from Plan 03-01; CTRL-01..07 + PLAYER-01/02/04/05 from Plan 03-02)
-- **Phase 4 planning** — UI components: route entry, Sidebar prefs panel, Round Player view (Now-Playing highlight, slot grid, button bindings to play/replay/showAnswer/guess/next); imports `useTrainer()` from Plan 03-02
-- **Real iOS Safari hardware verification (deferred from 02-03 checkpoint)** — user action item: open `http://<LAN-IP>:5173/smoke.html` on real iPhone/iPad after `npm run dev -- --host`, walk through Load Piano → Play Chord → 5 rapid replays → Load Guitar → Play Chord, confirm audible-yes for each + `Tone.context.state === "running"` after first tap. Report `tune-pop:<ms>` if pops are heard.
-- **Guitar sample-pack format swap for Safari support** — switch tonejs-instrument-guitar-acoustic-ogg to an MP3 equivalent OR self-host MP3-converted samples; preferably before Phase 5 ships
-- **VOICE-03 wording reconciliation in REQUIREMENTS.md** — text says A2-A4 but locked range is E2-A4; defer to Phase 5 polish
+- **Plan 05-03 next** — DP-3 build cleanup (`npm run build` exits non-zero; `_exhaustive: never = action` in `useTrainerState.ts` line 99 is a known offender; pre-existing test-file errors persist) + TEST-02 Playwright integration test
+- **Real iOS Safari hardware verification (deferred from 02-03 checkpoint)** — user action item: open `http://<LAN-IP>:5173/smoke.html` on real iPhone/iPad after `npm run dev -- --host`, walk through Load Piano → Play Chord → 5 rapid replays → Load Guitar → Play Chord, confirm audible-yes for each + `Tone.context.state === "running"` after first tap. Report `tune-pop:<ms>` if pops are heard. **Plan 05-02 update:** guitar now uses MP3 on Safari (auto-fallback) so guitar audio is expected to play; if it doesn't, this is a regression worth investigating.
 
 ### Blockers/Concerns
 
 - (Resolved) ~~Pre-Phase-2 University of Iowa license check~~ — handled via jsdelivr-hosted MIT/CC-BY pack; license note recorded in samples.ts
-- **Safari guitar audio is not functional** with current OGG sample pack — engine is correct, format choice needs to change in Phase 3+ (see Pending Todos)
-- TrainerCore stale-wrapper race in src/hooks/useTrainer.ts — play() reads frozen wrapper.status snapshot after await; deferred to Phase 5 polish (suggested fix: stable getter on wrapper or pass SamplerEngineCore directly)
+- (Resolved 2026-04-27) ~~Safari guitar audio is not functional with current OGG sample pack~~ — Plan 05-02 added GUITAR_MP3_MANIFEST + pickInstrumentManifest selector; useSamplerEngine.loadInstrument calls the selector. WebKit smoke run reaches `idle-returned` with the new positive-framing copy visible.
+- (Resolved 2026-04-27) ~~TrainerCore stale-wrapper race in src/hooks/useTrainer.ts~~ — Plan 05-02 fixed at the wrapper layer (option (a) — `useSamplerEngine` returns `{ get status(), get error(), get currentInstrument() }`); useTrainer.ts byte-identical; smoke driver `requiredDoubleClick: false` on Chromium + WebKit.
 
 ## Session Continuity
 
-Last session: 2026-04-27T17:04:06.682Z
-Stopped at: Completed 05-integration plan 01 (Mode wiring + DP-4 doc fix; 513/513 tests; locked-files invariant intact)
+Last session: 2026-04-27T17:17:26.850Z
+Stopped at: Completed 05-integration plan 02 (DP-1 + DP-2; 524/524 tests; smoke driver single-click pass on Chromium + WebKit; locked-files invariant intact)
 Resume file: None

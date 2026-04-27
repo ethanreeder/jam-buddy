@@ -86,8 +86,8 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Playwright test passes all six steps: load → navigate to trainer → select preset → play seeded round → tap correct buttons → assert feedback → reload → assert persistence
   3. The three edited existing files (`types/index.ts`, `Sidebar.tsx`, `App.tsx`) contain only additive changes — no existing behavior is modified
 **Plans**: 3 plans
-- [ ] 05-01-PLAN.md — Wave 1: Sidebar/App.tsx/Mode union wiring + REQUIREMENTS.md VOICE-03 doc fix (MODE-01, MODE-02, DP-4)
-- [ ] 05-02-PLAN.md — Wave 2: DP-1 headless race fix (live status reads) + DP-2 Safari MP3 fallback (pickInstrumentManifest)
+- [x] 05-01-PLAN.md — Wave 1: Sidebar/App.tsx/Mode union wiring + REQUIREMENTS.md VOICE-03 doc fix (MODE-01, MODE-02, DP-4) (completed 2026-04-27)
+- [x] 05-02-PLAN.md — Wave 2: DP-1 headless race fix (live status reads) + DP-2 Safari MP3 fallback (pickInstrumentManifest) (completed 2026-04-27)
 - [ ] 05-03-PLAN.md — Wave 3: TEST-02 Playwright integration test + DP-3 build cleanup (tsc -b errors) + phase rollup SUMMARY
 
 ## Progress
@@ -101,4 +101,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Sampler Engine | 3/3 | Complete    | 2026-04-26 |
 | 3. State Machine + Round Player | 2/2  | Complete    | 2026-04-26 |
 | 4. UI Components | 5/5 | Complete    | 2026-04-27 |
-| 5. Integration | 0/3 | In progress | - |
+| 5. Integration | 2/3 | In progress | - |
