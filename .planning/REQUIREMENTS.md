@@ -69,13 +69,13 @@
 
 ### Answer & Feedback
 
-- [ ] **ANSWER-01**: AnswerGrid renders one button per chord in the toggled set, labeled with the chord's display name (e.g. "V7", "iim7b5", "bVII")
-- [ ] **ANSWER-02**: Tapping a chord button submits a guess for the current slot in order
-- [ ] **ANSWER-03**: A correct guess locks the slot as confirmed (regardless of prior wrong attempts on the same slot)
-- [ ] **ANSWER-04**: A wrong guess shows ephemeral "that's not right" feedback; the slot stays empty; the round does not end
-- [ ] **ANSWER-05**: After all slots are correct OR Show Answer is used, the FeedbackPanel plays the correct progression with each chord name highlighted in time
-- [ ] **ANSWER-06**: Replay remains available after submission/Show Answer
-- [ ] **ANSWER-07**: Keyboard shortcuts let the user submit guesses without mousing — number/letter bindings to the visible answer-grid buttons, and a hotkey for Replay
+- [x] **ANSWER-01**: AnswerGrid renders one button per chord in the toggled set, labeled with the chord's display name (e.g. "V7", "iim7b5", "bVII")
+- [x] **ANSWER-02**: Tapping a chord button submits a guess for the current slot in order
+- [x] **ANSWER-03**: A correct guess locks the slot as confirmed (regardless of prior wrong attempts on the same slot)
+- [x] **ANSWER-04**: A wrong guess shows ephemeral "that's not right" feedback; the slot stays empty; the round does not end
+- [x] **ANSWER-05**: After all slots are correct OR Show Answer is used, the FeedbackPanel plays the correct progression with each chord name highlighted in time
+- [x] **ANSWER-06**: Replay remains available after submission/Show Answer
+- [x] **ANSWER-07**: Keyboard shortcuts let the user submit guesses without mousing — number/letter bindings to the visible answer-grid buttons, and a hotkey for Replay
 
 ### Stats & Adaptive
 
@@ -83,7 +83,7 @@
 - [x] **STATS-02**: Stats are key-agnostic (a "V7" is a "V7" regardless of round key)
 - [x] **STATS-03**: Stats track total exposures, total correct, and a 20-entry rolling buffer of recent outcomes per chord
 - [x] **STATS-04**: A chord is classified "weak" only if rolling-window accuracy is below 75% AND the chord has at least 8 exposures
-- [ ] **STATS-05**: User can view a stats panel with per-chord accuracy and a weak-chords list
+- [x] **STATS-05**: User can view a stats panel with per-chord accuracy and a weak-chords list
 - [x] **STATS-06**: Adaptive weighting (when toggled on) biases round generation toward chords flagged weak
 
 ### Persistence
@@ -96,7 +96,7 @@
 ### Quality & Validation
 
 - [x] **TEST-01**: Vitest unit tests cover chordVocab, voicings, presets, roundEngine, stats, and persistence — including a strictly-ascending-MIDI assertion in every voicing test
-- [ ] **TEST-02**: Playwright integration test exercises the full round flow: select a preset, play a fixed-seeded round, tap correct buttons, assert feedback panel, reload, assert persistence
+- [x] **TEST-02**: Playwright integration test exercises the full round flow: select a preset, play a fixed-seeded round, tap correct buttons, assert feedback panel, reload, assert persistence
 - [x] **TEST-03**: Sample bundle stays within budget (≤ 10 MB total fetched lazily; piano ≤ 8 MB, guitar ≤ 6 MB) — measured 1.92 MB / 6.25 MB / 8.17 MB combined
 
 ## v2 Requirements
@@ -168,25 +168,25 @@
 | PLAYER-03 | Phase 3 | Complete |
 | PLAYER-04 | Phase 3 | Complete |
 | PLAYER-05 | Phase 3 | Complete |
-| ANSWER-01 | Phase 4 | Pending |
-| ANSWER-02 | Phase 4 | Pending |
-| ANSWER-03 | Phase 4 | Pending |
-| ANSWER-04 | Phase 4 | Pending |
-| ANSWER-05 | Phase 4 | Pending |
-| ANSWER-06 | Phase 4 | Pending |
-| ANSWER-07 | Phase 4 | Pending |
+| ANSWER-01 | Phase 4 | Complete |
+| ANSWER-02 | Phase 4 | Complete |
+| ANSWER-03 | Phase 4 | Complete |
+| ANSWER-04 | Phase 4 | Complete |
+| ANSWER-05 | Phase 4 | Complete |
+| ANSWER-06 | Phase 4 | Complete |
+| ANSWER-07 | Phase 4 | Complete |
 | STATS-01 | Phase 1 | Complete |
 | STATS-02 | Phase 1 | Complete |
 | STATS-03 | Phase 1 | Complete |
 | STATS-04 | Phase 1 | Complete |
-| STATS-05 | Phase 4 | Pending |
+| STATS-05 | Phase 4 | Complete |
 | STATS-06 | Phase 1 | Complete |
 | PERSIST-01 | Phase 1 | Complete |
 | PERSIST-02 | Phase 1 | Complete |
 | PERSIST-03 | Phase 1 | Complete |
 | PERSIST-04 | Phase 1 | Complete |
 | TEST-01 | Phase 1 | Complete |
-| TEST-02 | Phase 5 | Pending |
+| TEST-02 | Phase 5 | Complete |
 | TEST-03 | Phase 2 | Complete |
 
 **Coverage:**

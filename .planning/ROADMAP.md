@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Sampler Engine** - `useSamplerEngine.ts` with all four Tone.js pitfalls handled; both instruments load from CDN; sample budget verified (combined 8.17 MB ≤ 10 MB); chord-player byte-identical (completed 2026-04-26)
 - [x] **Phase 3: State Machine + Round Player** - `useTrainerState.ts` FSM + `useTrainer.ts` composition hook + TrainerCore class; Play / Replay / Show Answer / Next functional; AUDIO_FINISHED via scheduleOnce + Tone.Draw; 1500ms wrong-attempt timer; lazy-then-eager instrument lifecycle (completed 2026-04-26, awaiting /gsd:verify-work gate)
 - [x] **Phase 4: UI Components** - All seven trainer components rendered against stable hooks; full session loop driveable in Chromium + WebKit via scripts/trainer-smoke.mjs
-- [ ] **Phase 5: Integration** - `ChordTrainer.tsx` composed; three surgical additive edits to existing files; Playwright integration test passing
+- [x] **Phase 5: Integration** - `ChordTrainer.tsx` composed; three surgical additive edits to existing files; Playwright integration test passing (completed 2026-04-27)
 
 ## Phase Details
 
@@ -88,7 +88,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 3 plans
 - [x] 05-01-PLAN.md — Wave 1: Sidebar/App.tsx/Mode union wiring + REQUIREMENTS.md VOICE-03 doc fix (MODE-01, MODE-02, DP-4) (completed 2026-04-27)
 - [x] 05-02-PLAN.md — Wave 2: DP-1 headless race fix (live status reads) + DP-2 Safari MP3 fallback (pickInstrumentManifest) (completed 2026-04-27)
-- [ ] 05-03-PLAN.md — Wave 3: TEST-02 Playwright integration test + DP-3 build cleanup (tsc -b errors) + phase rollup SUMMARY
+- [x] 05-03-PLAN.md — Wave 3: TEST-02 Playwright integration test + DP-3 build cleanup (tsc -b errors) + phase rollup SUMMARY (completed 2026-04-27)
 
 ## Progress
 
@@ -101,4 +101,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Sampler Engine | 3/3 | Complete    | 2026-04-26 |
 | 3. State Machine + Round Player | 2/2  | Complete    | 2026-04-26 |
 | 4. UI Components | 5/5 | Complete    | 2026-04-27 |
-| 5. Integration | 2/3 | In progress | - |
+| 5. Integration | 3/3 | Complete   | 2026-04-27 |
