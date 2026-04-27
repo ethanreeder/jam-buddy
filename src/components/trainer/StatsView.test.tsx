@@ -89,10 +89,17 @@ describe('StatsView', () => {
     // I:maj — 8 exposures, 8 correct → 100% → not weak
     for (let i = 0; i < 8; i++) s = recordOutcome(s, C_I_MAJ, true)
 
-    render(<StatsView stats={s} onReset={vi.fn()} />)
+    const { container } = render(<StatsView stats={s} onReset={vi.fn()} />)
     // chordLabel(V:dom7:0) === 'V7'  ;  chordLabel(IV:maj:0) === 'IV'
-    expect(screen.getByText(/^V7$/)).toBeInTheDocument()
-    expect(screen.getByText(/^IV$/)).toBeInTheDocument()
+    // Heatmap cells AND weak-list items both render these labels — scope query
+    // to the weak-list <ul> so we assert specifically the weak-list contents.
+    const weakList = container.querySelector('ul')
+    expect(weakList).not.toBeNull()
+    const weakItems = Array.from(weakList!.querySelectorAll('li')).map(li => li.textContent)
+    expect(weakItems).toContain('V7')
+    expect(weakItems).toContain('IV')
+    // I:maj at 100% is not weak — should not appear in weak-list
+    expect(weakItems).not.toContain('I')
     // No empty-state copy
     expect(screen.queryByText(/No weak chords yet/i)).not.toBeInTheDocument()
   })
