@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: completed
-stopped_at: Completed 04-ui-components plan 05 (Phase 4 done — trainer-smoke Chromium + WebKit PASS; 504/504 tests; locks intact)
-last_updated: "2026-04-27T16:49:14.983Z"
-last_activity: 2026-04-27 — Plan 04-05 complete; Phase 4 done. Playwright Chromium + WebKit smoke session passes; 04-SUMMARY.md + 04-SMOKE-RESULTS.md committed.
+status: in_progress
+stopped_at: Completed 05-integration plan 01 (Mode wiring + DP-4 doc fix; 513/513 tests; locked-files invariant intact)
+last_updated: "2026-04-27T17:04:06.684Z"
+last_activity: 2026-04-27 — Plan 05-01 complete; ChordTrainer wired into Sidebar+App.tsx, VOICE-03 reconciled (DP-4 closed). Next: Plan 05-02 (Playwright integration test + DP-1 + DP-2).
 progress:
   total_phases: 5
   completed_phases: 4
-  total_plans: 17
-  completed_plans: 18
-  percent: 100
+  total_plans: 20
+  completed_plans: 19
+  percent: 95
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-25)
 
 **Core value:** The user can build instantaneous chord-recognition skill through unlimited self-paced reps, with a chord vocabulary that scales from triads to sus/9/13/m7b5/dim7 and supports inversions — using real instrument samples (piano default, guitar selectable).
-**Current focus:** Phase 4 — UI Components COMPLETE (all 5 plans landed). Next: `/gsd:verify-work` for Phase 4 gate, then Phase 5 planning (sidebar wiring + mode-router App.tsx).
+**Current focus:** Phase 5 — Integration. Plan 05-01 COMPLETE (ChordTrainer wired into production app via Sidebar nav + App.tsx switch; VOICE-03 wording reconciled). Next: Plan 05-02 (Playwright integration test + DP-1 headless race fix + DP-2 Safari MP3 fallback).
 
 ## Current Position
 
-Phase: 4 of 5 (UI Components — COMPLETE; all 5 plans 04-01..04-05 landed)
-Plan: 5 of 5 in Phase 4 done — trainer-smoke Playwright session against the wired ChordTrainer mount
-Status: Phase 4 complete — Chromium + WebKit smoke session passes (0 console errors, Safari guitar note visible). Phase 4 exit criteria all PASS. Headless-only stale-wrapper race documented as deferred Phase 5 polish item. AUDIO-06 + Phase 2/3 + Phase 4 sub-component + Phase 5 reservation locks all intact; 504/504 tests pass.
-Last activity: 2026-04-27 — Plan 04-05 complete; Phase 4 done. Playwright Chromium + WebKit smoke session passes; 04-SUMMARY.md + 04-SMOKE-RESULTS.md committed.
+Phase: 5 of 5 (Integration — IN PROGRESS; 1/3 plans complete: 05-01 done)
+Plan: 1 of 3 in Phase 5 done — Mode wiring (Sidebar entry + App.tsx switch case + VOICE-03 doc fix)
+Status: Plan 05-01 complete — ChordTrainer reachable from production sidebar; 4-mode regression coverage in place (Sidebar.test.tsx + App.test.tsx); 513/513 tests pass (504 baseline + 9 new). Locked-files invariant verified intact across nashville.ts, ChordPlayer.tsx, Metronome.tsx, ScaleExplorer.tsx, useAudioEngine.ts. DP-4 closed (VOICE-03 wording → E2-A4). Open Phase 5 work: 05-02 (Playwright + DP-1 + DP-2), 05-03 (DP-3 build cleanup).
+Last activity: 2026-04-27 — Plan 05-01 complete; ChordTrainer wired into Sidebar+App.tsx, VOICE-03 reconciled (DP-4 closed). Next: Plan 05-02 (Playwright integration test + DP-1 + DP-2).
 
-Progress: [██████████] 100%
+Progress: [█████████░] 95%
 
 ## Performance Metrics
 
@@ -66,6 +66,7 @@ Progress: [██████████] 100%
 | Phase 04-ui-components P02 | ~9 min | 3 tasks (each split RED+GREEN) | 6 files |
 | Phase 04-ui-components P04 | 3min | 2 tasks | 3 files |
 | Phase 04-ui-components P05 | 25min | 3 tasks | 4 files |
+| Phase 05-integration P01 | 3 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -122,6 +123,9 @@ Recent decisions affecting current work:
 - [Phase 04-ui-components]: onResetStats writes empty stats via persistence + window.location.reload — does NOT extend the Phase 3 useTrainer surface (lock holds); honors CONTEXT.md YAGNI-on-undo
 - [Phase 04-ui-components]: File-private toggleChord/unionChords helpers in ChordTrainer.tsx encode PRESET-03 replace vs shift-stack-with-dedupe-union semantics — single-call-site, KISS, not exported
 - [Phase 04-ui-components]: Trainer-smoke driver absorbs the headless stale-wrapper race via two-click-with-Sampler:ready-wait — real desktop hardware does not hit the race (loadInstrument takes longer than React commit cycle) but headless Playwright consistently triggers it
+- [Phase 05-integration]: Plan 05-01 — Mode integration is purely additive: Mode union appends 'chord-trainer', Sidebar NAV_ITEMS appends one entry, App.tsx adds 1 import + 1 switch case. Locked-files invariant intact across nashville.ts/ChordPlayer.tsx/Metronome.tsx/ScaleExplorer.tsx/useAudioEngine.ts.
+- [Phase 05-integration]: Plan 05-01 — vitest.config.ts component-project include extended with 'src/*.test.tsx' so root-level App.test.tsx is discovered (Rule 3 deviation). Existing test discovery semantics unchanged.
+- [Phase 05-integration]: Plan 05-01 — App.tsx route test pattern: vi.mock all 4 mode children at module top with identifiable headings; asserts routing without booting Tone.js / sample manifests (mirrors Phase 4 ChordTrainer.test.tsx pattern).
 
 ### Pending Todos
 
@@ -139,6 +143,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-04-27T16:43:45.753Z
-Stopped at: Completed 04-ui-components plan 05 (Phase 4 done — trainer-smoke Chromium + WebKit PASS; 504/504 tests; locks intact)
+Last session: 2026-04-27T17:04:06.682Z
+Stopped at: Completed 05-integration plan 01 (Mode wiring + DP-4 doc fix; 513/513 tests; locked-files invariant intact)
 Resume file: None
