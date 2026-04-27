@@ -712,3 +712,140 @@ describe('dispose', () => {
     expect(() => vi.advanceTimersByTime(1500)).not.toThrow()
   })
 })
+
+// ---------------------------------------------------------------------------
+// DP-1 race-simulation — Plan 05-02
+//
+// Real bug: in headless mode, TrainerCore.play() awaits loadInstrument() and
+// then reads `this.sampler.status`. Before this plan, useSamplerEngine returned
+// a wrapper whose `.status` was a frozen snapshot of core.status at render time.
+// On real hardware loadInstrument was slow enough that React committed a fresh
+// wrapper before play() resumed; in headless the resume happened first, the
+// wrapper was stale ('loading'), and play() early-returned.
+//
+// The fix: useSamplerEngine returns a wrapper that exposes .status via a getter
+// (`get status() { return core.status }`). The tests below verify TrainerCore
+// behaves correctly when given a getter-backed live status — the integration
+// guarantee provided by the wrapper change.
+// ---------------------------------------------------------------------------
+
+describe('DP-1 race-simulation: TrainerCore reads live sampler status', () => {
+  /** Build a sampler whose `.status` is a getter backed by a closed-over
+   *  mutable variable — mirrors the post-fix `useSamplerEngine` wrapper shape. */
+  function makeLiveStatusSampler(initial: 'idle' | 'loading' | 'ready' | 'error' = 'idle') {
+    let liveStatus: 'idle' | 'loading' | 'ready' | 'error' = initial
+    let liveCurrent: 'piano' | 'guitar' | null = null
+    let resolveLoad: (() => void) | null = null
+    let rejectLoad: ((err: Error) => void) | null = null
+
+    const sampler = {
+      get status() {
+        return liveStatus
+      },
+      set status(v: 'idle' | 'loading' | 'ready' | 'error') {
+        liveStatus = v
+      },
+      error: null as string | null,
+      get currentInstrument() {
+        return liveCurrent
+      },
+      set currentInstrument(v: 'piano' | 'guitar' | null) {
+        liveCurrent = v
+      },
+      loadInstrument: vi.fn((instrument: 'piano' | 'guitar') => {
+        liveStatus = 'loading'
+        return new Promise<void>((resolve, reject) => {
+          resolveLoad = () => {
+            liveStatus = 'ready'
+            liveCurrent = instrument
+            resolve()
+          }
+          rejectLoad = (err: Error) => {
+            liveStatus = 'error'
+            reject(err)
+          }
+        })
+      }),
+      playChord: vi.fn(),
+      playProgression: vi.fn().mockResolvedValue(undefined),
+      releaseAll: vi.fn(),
+      dispose: vi.fn(),
+    }
+    return {
+      sampler,
+      finishLoad: () => resolveLoad?.(),
+      failLoad: (err: Error) => rejectLoad?.(err),
+      getStatus: () => liveStatus,
+    }
+  }
+
+  function makeCoreWithSampler(sampler: ReturnType<typeof makeLiveStatusSampler>['sampler']) {
+    const initial = noPreviewDefaults()
+    // Ensure the round can generate (≥2 enabled chords; length=2; tonicMode='off').
+    initial.prefs.length = 2
+    const storage = stubStorage(initial)
+    const onChange = vi.fn()
+    const deps: TrainerCoreDeps = {
+      sampler: sampler as unknown as TrainerCoreDeps['sampler'],
+      storage: { load: storage.load, save: storage.save },
+      onChange,
+    }
+    return new TrainerCore(deps)
+  }
+
+  it('Test 1 (race): loadInstrument resolves while play() is awaiting — playProgression IS called', async () => {
+    const { sampler, finishLoad } = makeLiveStatusSampler('idle')
+    const core = makeCoreWithSampler(sampler)
+
+    const playPromise = core.play()
+    // Yield twice to let play() reach `await this.sampler.loadInstrument(...)`.
+    // (1st yield: resolves `await Tone.start()`; 2nd: reaches `await loadInstrument`.)
+    await Promise.resolve()
+    await Promise.resolve()
+
+    // While play() is suspended on loadInstrument's pending promise, simulate
+    // the load completing — getter flips status to 'ready'.
+    finishLoad()
+
+    await playPromise
+
+    expect(sampler.loadInstrument).toHaveBeenCalledTimes(1)
+    expect(sampler.playProgression).toHaveBeenCalledTimes(1)
+  })
+
+  it('Test 2 (regression): if status stays "loading", playProgression is NOT called (early-return preserved)', async () => {
+    const { sampler } = makeLiveStatusSampler('idle')
+    // Override loadInstrument so it resolves but leaves status stuck at 'loading'.
+    sampler.loadInstrument.mockImplementation(() => {
+      sampler.status = 'loading'
+      return Promise.resolve()
+    })
+    const core = makeCoreWithSampler(sampler)
+
+    await core.play()
+
+    expect(sampler.loadInstrument).toHaveBeenCalledTimes(1)
+    expect(sampler.playProgression).not.toHaveBeenCalled()
+  })
+
+  it('Test 3 (live currentInstrument): status === "ready" + currentInstrument reflects loaded instrument after resolve', async () => {
+    const { sampler, finishLoad } = makeLiveStatusSampler('idle')
+    const core = makeCoreWithSampler(sampler)
+
+    const playPromise = core.play()
+    await Promise.resolve()
+    await Promise.resolve()
+
+    // Pre-resolve: still loading
+    expect(sampler.status).toBe('loading')
+    expect(sampler.currentInstrument).toBeNull()
+
+    finishLoad()
+    await playPromise
+
+    // Post-resolve: live getter sees ready + currentInstrument set
+    expect(sampler.status).toBe('ready')
+    expect(sampler.currentInstrument).toBe('piano')
+    expect(core.samplerStatus.status).toBe('ready')
+  })
+})
