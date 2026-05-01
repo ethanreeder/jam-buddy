@@ -77,20 +77,25 @@ describe('RoundPlayer', () => {
       expect(screen.queryByRole('button', { name: /replay/i })).not.toBeInTheDocument()
     })
 
-    it('visible AND clickable when state.phase === "guessing"', async () => {
+    it('visible as the prominent yellow button when state.phase === "guessing"', async () => {
       const user = userEvent.setup()
       const props = makeProps({ state: makeState('guessing') })
       render(<RoundPlayer {...props} />)
-      const replayBtn = screen.getByRole('button', { name: /replay/i })
+      const replayBtn = screen.getByTestId('replay-big')
+      expect(replayBtn).toBeInTheDocument()
+      expect(replayBtn.className).toMatch(/bg-yellow/)
       await user.click(replayBtn)
       expect(props.onReplay).toHaveBeenCalledTimes(1)
     })
 
-    it('visible AND clickable when state.phase === "revealed"', async () => {
+    it('visible as a smaller secondary button when state.phase === "revealed"', async () => {
       const user = userEvent.setup()
       const props = makeProps({ state: makeState('revealed') })
       render(<RoundPlayer {...props} />)
-      const replayBtn = screen.getByRole('button', { name: /replay/i })
+      const replayBtn = screen.getByRole('button', { name: /^replay$/i })
+      expect(replayBtn).toBeInTheDocument()
+      // Not the big yellow card
+      expect(replayBtn.className).not.toMatch(/bg-yellow/)
       await user.click(replayBtn)
       expect(props.onReplay).toHaveBeenCalledTimes(1)
     })
@@ -107,14 +112,14 @@ describe('RoundPlayer', () => {
   it('Next visible only when state.phase === "revealed"; click calls onNext', async () => {
     const user = userEvent.setup()
     const { unmount: u1 } = render(<RoundPlayer {...makeProps({ state: makeState('idle') })} />)
-    expect(screen.queryByRole('button', { name: /^next$/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument()
     u1()
     const { unmount: u2 } = render(<RoundPlayer {...makeProps({ state: makeState('guessing') })} />)
-    expect(screen.queryByRole('button', { name: /^next$/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument()
     u2()
     const props = makeProps({ state: makeState('revealed') })
     render(<RoundPlayer {...props} />)
-    const nextBtn = screen.getByRole('button', { name: /^next$/i })
+    const nextBtn = screen.getByRole('button', { name: /next/i })
     await user.click(nextBtn)
     expect(props.onNext).toHaveBeenCalledTimes(1)
   })
