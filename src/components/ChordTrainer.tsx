@@ -100,10 +100,13 @@ export function ChordTrainer() {
           canPlay={canPlay}
           onPlay={trainer.play}
           onReplay={trainer.replay}
-          onShowAnswer={trainer.showAnswer}
           onNext={trainer.next}
         />
-        <FeedbackPanel state={trainer.state} playback={trainer.playback} />
+        <FeedbackPanel
+          state={trainer.state}
+          playback={trainer.playback}
+          onPlayChord={trainer.playSingleChord}
+        />
       </section>
 
       <section>
@@ -112,7 +115,6 @@ export function ChordTrainer() {
           state={trainer.state}
           onGuess={trainer.guess}
           onReplay={trainer.replay}
-          onShowAnswer={trainer.showAnswer}
           onNext={trainer.next}
         />
       </section>

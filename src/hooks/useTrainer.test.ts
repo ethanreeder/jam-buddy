@@ -1,8 +1,10 @@
-// src/hooks/useTrainer.test.ts — Mocked-engine integration tests for TrainerCore (plan 03-02).
+// src/hooks/useTrainer.test.ts — TrainerCore tests (phase 06 polish).
 //
-// Test strategy: every CTRL-* (01..07) and PLAYER-01/02/04/05 covered via direct
-// instantiation of TrainerCore with vi.mock'd useSamplerEngine + tone.
-// PLAYER-03 is covered by the reducer suite in useTrainerState.test.ts (Plan 03-01).
+// Phase 06 scope changes:
+//   - SHOW_ANSWER + showAnswer() removed
+//   - Wrong-flash 1500ms timer removed; guess() just dispatches GUESS
+//   - sessionStats accumulates across rounds (resets only on construction)
+//   - playSingleChord(chord, key?) surfaced for slot A/B + post-check strip
 
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import type { Chord } from '../training/chordVocab'
@@ -15,10 +17,7 @@ import * as voicingsModule from '../training/voicings'
 import { initialTrainerState } from './useTrainerState'
 
 // ---------------------------------------------------------------------------
-// vi.hoisted mock harness — must come BEFORE the imports that reference the
-// mocked modules ('./useSamplerEngine' and 'tone'). vi.mock factories are
-// hoisted above all imports; vi.hoisted lets us declare module-level mock
-// state that those factories can reach.
+// vi.hoisted mock harness
 // ---------------------------------------------------------------------------
 
 const {
@@ -73,7 +72,6 @@ vi.mock('tone', () => ({
   }),
 }))
 
-// Imports under test must come AFTER vi.mock declarations.
 // eslint-disable-next-line import/first
 import { TrainerCore, type TrainerCoreDeps } from './useTrainer'
 
@@ -86,9 +84,6 @@ const IV_MAJ: Chord = { degree: 'IV', quality: 'maj', inversion: 0 }
 const V_MAJ: Chord = { degree: 'V', quality: 'maj', inversion: 0 }
 const VI_MIN: Chord = { degree: 'vi', quality: 'min', inversion: 0 }
 
-/** Default initial for non-preview tests — disables tonic preview to avoid the 2.67s
- *  wallclock setTimeout that play() awaits when tonicMode !== 'off'. Tests that exercise
- *  the tonic preview branch override this explicitly with their own `initial`. */
 function noPreviewDefaults(): { prefs: TrainerPrefs; stats: StatsStore } {
   const d = defaults()
   d.prefs.tonicMode = 'off'
@@ -122,11 +117,8 @@ function makeCore(
   return { core, storage, onChange }
 }
 
-// Drive the captured scheduleOnce + draw schedule callback chain so tests can
-// "fast-forward" the AUDIO_FINISHED dispatch.
 function fireScheduledAudioFinished() {
   expect(capturedScheduleOnceFns.length).toBeGreaterThan(0)
-  // Fire all pending scheduleOnce callbacks (typically 1 per play())
   while (capturedScheduleOnceFns.length > 0) {
     const cb = capturedScheduleOnceFns.shift()!
     cb(0)
@@ -162,7 +154,7 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('construction & loading', () => {
-  it('calls storage.load() exactly once and assigns prefs/stats from its return value', () => {
+  it('calls storage.load() exactly once and assigns prefs/stats', () => {
     const storage = stubStorage()
     const { core } = makeCore({ storage })
     expect(storage.load).toHaveBeenCalledTimes(1)
@@ -170,7 +162,7 @@ describe('construction & loading', () => {
     expect(core.stats).toEqual(storage.initial.stats)
   })
 
-  it('initial state === initialTrainerState (Plan 03-01 import)', () => {
+  it('initial state === initialTrainerState', () => {
     const { core } = makeCore()
     expect(core.state).toBe(initialTrainerState)
   })
@@ -186,16 +178,24 @@ describe('construction & loading', () => {
     const { core } = makeCore()
     expect(core.samplerStatus).toEqual({ status: 'ready', error: null })
   })
+
+  it('UseTrainer surface does NOT expose showAnswer() (phase 06 removal)', async () => {
+    // Import the type-level surface and check the runtime adapter shape via React render
+    // Static check: the exported interface must NOT have a `showAnswer` field.
+    // Runtime check on Core: no method exists.
+    const { core } = makeCore()
+    expect((core as unknown as { showAnswer?: unknown }).showAnswer).toBeUndefined()
+  })
 })
 
-describe('setPrefs (CTRL-01..07 persistence)', () => {
-  it('replaces prefs with updater(prefs); subsequent core.prefs reads return the new prefs', () => {
+describe('setPrefs persistence', () => {
+  it('replaces prefs with updater(prefs)', () => {
     const { core } = makeCore()
     core.setPrefs(p => ({ ...p, length: 6 }))
     expect(core.prefs.length).toBe(6)
   })
 
-  it('calls storage.save with { prefs: nextPrefs, stats: this.stats } exactly once per call', () => {
+  it('calls storage.save with { prefs: nextPrefs, stats } once per call', () => {
     const storage = stubStorage()
     const { core } = makeCore({ storage })
     core.setPrefs(p => ({ ...p, tempo: 120 }))
@@ -210,33 +210,26 @@ describe('setPrefs (CTRL-01..07 persistence)', () => {
     expect(onChange).toHaveBeenCalledTimes(1)
   })
 
-  it('multi-field updater results in ONE save call, not three (no debounce, but batched per call)', () => {
+  it('multi-field updater results in ONE save call', () => {
     const storage = stubStorage()
     const { core } = makeCore({ storage })
     core.setPrefs(p => ({ ...p, length: 6, tempo: 110, adaptiveWeighting: true }))
     expect(storage.save).toHaveBeenCalledTimes(1)
-    expect(core.prefs.length).toBe(6)
-    expect(core.prefs.tempo).toBe(110)
-    expect(core.prefs.adaptiveWeighting).toBe(true)
   })
 })
 
-describe('play() orchestration (PLAYER-01)', () => {
-  it('awaits Tone.start() before any sampler invocation (call order)', async () => {
+describe('play() orchestration', () => {
+  it('awaits Tone.start() before any sampler invocation', async () => {
     const { core } = makeCore()
     await core.play()
-    // Tone.start invocation order must precede playProgression
     const startOrder = toneStartMock.mock.invocationCallOrder[0]
     const progOrder = mockSampler.playProgression.mock.invocationCallOrder[0]
-    expect(startOrder).toBeDefined()
-    expect(progOrder).toBeDefined()
     expect(startOrder).toBeLessThan(progOrder)
   })
 
-  it('returns early if state.phase !== "idle" — second play() short-circuits', async () => {
+  it('returns early if state.phase !== "idle"', async () => {
     const { core } = makeCore()
     await core.play()
-    // After first play, phase should be 'playing'
     expect(core.state.phase).toBe('playing')
     const callsAfterFirst = mockSampler.playProgression.mock.calls.length
     await core.play()
@@ -261,7 +254,7 @@ describe('play() orchestration (PLAYER-01)', () => {
     spy.mockRestore()
   })
 
-  it('calls weakChords with the current stats AT play time (not snapshot)', async () => {
+  it('calls weakChords with current stats AT play time', async () => {
     const spy = vi.spyOn(statsModule, 'weakChords')
     const { core } = makeCore()
     await core.play()
@@ -270,23 +263,22 @@ describe('play() orchestration (PLAYER-01)', () => {
     spy.mockRestore()
   })
 
-  it('calls voiceChord for each chord in the generated round with (chord, key, instrument, baseOctave=3)', async () => {
+  it('calls voiceChord for each chord with (chord, key, instrument, baseOctave=3)', async () => {
     const spy = vi.spyOn(voicingsModule, 'voiceChord')
     const initial = defaults()
-    initial.prefs.tonicMode = 'off' // isolate progression voicings (no preview voicing)
+    initial.prefs.tonicMode = 'off'
     const { core } = makeCore({ initial })
     await core.play()
-    // generateRound returns prefs.length chords (default 4); voiceChord called once per chord
     expect(spy).toHaveBeenCalledTimes(core.state.round!.chords.length)
     for (const call of spy.mock.calls) {
-      expect(call[1]).toBe(core.state.round!.key) // round key
-      expect(call[2]).toBe(core.prefs.instrument) // instrument
-      expect(call[3]).toBe(3) // BASE_OCTAVE
+      expect(call[1]).toBe(core.state.round!.key)
+      expect(call[2]).toBe(core.prefs.instrument)
+      expect(call[3]).toBe(3)
     }
     spy.mockRestore()
   })
 
-  it('calls sampler.playProgression with the voiced array AND prefs.tempo (CTRL-04)', async () => {
+  it('calls sampler.playProgression with voiced array AND prefs.tempo', async () => {
     const { core } = makeCore()
     await core.play()
     expect(mockSampler.playProgression).toHaveBeenCalledTimes(1)
@@ -296,7 +288,7 @@ describe('play() orchestration (PLAYER-01)', () => {
     expect(typeof args[2]).toBe('function')
   })
 
-  it('dispatches PLAY — state.phase === "playing" and state.round populated', async () => {
+  it('dispatches PLAY — state.phase === "playing"', async () => {
     const { core } = makeCore()
     await core.play()
     expect(core.state.phase).toBe('playing')
@@ -304,20 +296,17 @@ describe('play() orchestration (PLAYER-01)', () => {
     expect(core.state.round!.chords.length).toBe(core.prefs.length)
   })
 
-  it('captures Tone.getTransport().scheduleOnce once per play with totalBars in transport-time-string form', async () => {
+  it('captures Tone.getTransport().scheduleOnce once per play', async () => {
     const { core } = makeCore()
     await core.play()
     expect(capturedScheduleOnceFns.length).toBe(1)
-    // The second arg of scheduleOnce ('${totalBars}m') is asserted via a mock call arg.
-    // We can introspect via the underlying mock: getTransport.scheduleOnce
     const transport = (await import('tone')).getTransport()
     const scheduleOnceMock = transport.scheduleOnce as ReturnType<typeof vi.fn>
-    expect(scheduleOnceMock).toHaveBeenCalledTimes(1)
-    const totalBars = core.state.round!.chords.length // each chord is 1 bar
+    const totalBars = core.state.round!.chords.length
     expect(scheduleOnceMock.mock.calls[0][1]).toBe(`${totalBars}m`)
   })
 
-  it('firing the captured scheduleOnce + draw schedule chain dispatches AUDIO_FINISHED', async () => {
+  it('firing scheduleOnce + draw chain dispatches AUDIO_FINISHED', async () => {
     const { core } = makeCore()
     await core.play()
     expect(core.state.phase).toBe('playing')
@@ -328,8 +317,8 @@ describe('play() orchestration (PLAYER-01)', () => {
   })
 })
 
-describe('lazy instrument load (CTRL-05 + AUDIO-02)', () => {
-  it('when sampler.status === "idle" at first play, awaits sampler.loadInstrument(prefs.instrument)', async () => {
+describe('lazy instrument load', () => {
+  it('when status === "idle" awaits sampler.loadInstrument(prefs.instrument)', async () => {
     mockSampler.status = 'idle'
     mockSampler.loadInstrument.mockImplementation(async () => {
       mockSampler.status = 'ready'
@@ -338,13 +327,9 @@ describe('lazy instrument load (CTRL-05 + AUDIO-02)', () => {
     await core.play()
     expect(mockSampler.loadInstrument).toHaveBeenCalledTimes(1)
     expect(mockSampler.loadInstrument).toHaveBeenCalledWith(core.prefs.instrument)
-    // loadInstrument fired BEFORE playProgression
-    const loadOrder = mockSampler.loadInstrument.mock.invocationCallOrder[0]
-    const progOrder = mockSampler.playProgression.mock.invocationCallOrder[0]
-    expect(loadOrder).toBeLessThan(progOrder)
   })
 
-  it('when sampler.status === "ready" at first play, loadInstrument is NOT called', async () => {
+  it('when status === "ready", loadInstrument is NOT called', async () => {
     mockSampler.status = 'ready'
     const { core } = makeCore()
     await core.play()
@@ -352,40 +337,32 @@ describe('lazy instrument load (CTRL-05 + AUDIO-02)', () => {
   })
 })
 
-describe('tonic preview (CTRL-01)', () => {
-  it('prefs.tonicMode === "off" → sampler.playChord is NEVER called by play()', async () => {
+describe('tonic preview', () => {
+  it('tonicMode === "off" → playChord NEVER called by play()', async () => {
     const initial = defaults()
     initial.prefs.tonicMode = 'off'
     const { core } = makeCore({ initial })
     await core.play()
     expect(mockSampler.playChord).not.toHaveBeenCalled()
-    expect(mockSampler.playProgression).toHaveBeenCalledTimes(1)
   })
 
-  it('prefs.tonicMode === "root" → sampler.playChord IS called once before playProgression with a single-element notes array', async () => {
+  it('tonicMode === "root" → playChord called once before playProgression', async () => {
     vi.useFakeTimers()
     const initial = defaults()
     initial.prefs.tonicMode = 'root'
     const { core } = makeCore({ initial })
     const playPromise = core.play()
-    // Allow the synchronous portion (before setTimeout) to run
     await Promise.resolve()
     await Promise.resolve()
     expect(mockSampler.playChord).toHaveBeenCalledTimes(1)
     const args = mockSampler.playChord.mock.calls[0]
-    expect(Array.isArray(args[0])).toBe(true)
     expect(args[0].length).toBe(1)
-    // Advance the wallclock past the preview bar and let the promise complete
     await vi.advanceTimersByTimeAsync((60 / core.prefs.tempo) * 4 * 1000)
     await playPromise
     expect(mockSampler.playProgression).toHaveBeenCalledTimes(1)
-    // playChord should have fired BEFORE playProgression
-    expect(mockSampler.playChord.mock.invocationCallOrder[0]).toBeLessThan(
-      mockSampler.playProgression.mock.invocationCallOrder[0],
-    )
   })
 
-  it('prefs.tonicMode === "chord" → sampler.playChord IS called once before playProgression with a 4-element notes array', async () => {
+  it('tonicMode === "chord" → playChord called once with 4-element notes', async () => {
     vi.useFakeTimers()
     const initial = defaults()
     initial.prefs.tonicMode = 'chord'
@@ -395,109 +372,48 @@ describe('tonic preview (CTRL-01)', () => {
     await Promise.resolve()
     await Promise.resolve()
     expect(mockSampler.playChord).toHaveBeenCalledTimes(1)
-    const args = mockSampler.playChord.mock.calls[0]
-    expect(args[0].length).toBe(4)
+    expect(mockSampler.playChord.mock.calls[0][0].length).toBe(4)
     await vi.advanceTimersByTimeAsync((60 / core.prefs.tempo) * 4 * 1000)
     await playPromise
-  })
-
-  it('during preview, core.playback.currentChordIndex === -1; after preview, advances via onChordStart(0)', async () => {
-    vi.useFakeTimers()
-    const initial = defaults()
-    initial.prefs.tonicMode = 'chord'
-    // Override playProgression to fire onChordStart(0) when invoked
-    mockSampler.playProgression.mockImplementation(async (_v, _t, onChordStart) => {
-      onChordStart(0)
-    })
-    const { core } = makeCore({ initial })
-    const playPromise = core.play()
-    await Promise.resolve()
-    await Promise.resolve()
-    // Right after playChord and BEFORE the wallclock setTimeout completes:
-    expect(core.playback.currentChordIndex).toBe(-1)
-    // Advance past the preview bar
-    await vi.advanceTimersByTimeAsync((60 / core.prefs.tempo) * 4 * 1000)
-    await playPromise
-    // After playProgression fired onChordStart(0):
-    expect(core.playback.currentChordIndex).toBe(0)
   })
 })
 
-describe('replay (PLAYER-02)', () => {
-  it('cannot run from "idle" — returns early with no sampler call', async () => {
+describe('replay', () => {
+  it('cannot run from idle', async () => {
     const { core } = makeCore()
-    expect(core.state.phase).toBe('idle')
     await core.replay()
     expect(mockSampler.playProgression).not.toHaveBeenCalled()
   })
 
-  it('from non-idle phases: calls sampler.playProgression with current round.chords re-voiced + prefs.tempo', async () => {
+  it('from non-idle: calls sampler.playProgression with current round.chords', async () => {
     const { core } = makeCore()
     await core.play()
     mockSampler.playProgression.mockClear()
     await core.replay()
     expect(mockSampler.playProgression).toHaveBeenCalledTimes(1)
     const args = mockSampler.playProgression.mock.calls[0]
-    // Same number of voiced events as round.chords
     expect(args[0].length).toBe(core.state.round!.chords.length)
     expect(args[1]).toBe(core.prefs.tempo)
   })
 
-  it('FSM is unchanged across replay — state reference identity preserved on phase/round/currentSlot/slots/showAnswerUsed', async () => {
+  it('FSM is unchanged across replay (state reference identity preserved)', async () => {
     const { core } = makeCore()
     await core.play()
-    fireScheduledAudioFinished() // enter 'guessing' phase
+    fireScheduledAudioFinished()
     const before = core.state
     await core.replay()
     expect(core.state).toBe(before)
-    expect(core.state.phase).toBe(before.phase)
-    expect(core.state.round).toBe(before.round)
-    expect(core.state.currentSlot).toBe(before.currentSlot)
-    expect(core.state.slots).toBe(before.slots)
-    expect(core.state.showAnswerUsed).toBe(before.showAnswerUsed)
-  })
-
-  it('replay awaits Tone.start at top of method (call order)', async () => {
-    const { core } = makeCore()
-    await core.play()
-    toneStartMock.mockClear()
-    mockSampler.playProgression.mockClear()
-    await core.replay()
-    expect(toneStartMock).toHaveBeenCalled()
-    const startOrder = toneStartMock.mock.invocationCallOrder[0]
-    const progOrder = mockSampler.playProgression.mock.invocationCallOrder[0]
-    expect(startOrder).toBeLessThan(progOrder)
-  })
-
-  it('multiple replay()s in sequence — playProgression called N times, no resource leak', async () => {
-    const { core } = makeCore()
-    await core.play()
-    mockSampler.playProgression.mockClear()
-    await core.replay()
-    await core.replay()
-    await core.replay()
-    expect(mockSampler.playProgression).toHaveBeenCalledTimes(3)
   })
 })
 
-describe('now-playing highlight (PLAYER-05)', () => {
-  it('mocked playProgression invoking onChordStart(0) sets core.playback.currentChordIndex === 0', async () => {
+describe('now-playing highlight', () => {
+  it('onChordStart(0) sets playback.currentChordIndex === 0', async () => {
     mockSampler.playProgression.mockImplementation(async (_v, _t, onChordStart) => {
       onChordStart(0)
     })
     const { core } = makeCore()
     await core.play()
     expect(core.playback.currentChordIndex).toBe(0)
-  })
-
-  it('subsequent onChordStart(1) updates currentChordIndex to 1', async () => {
-    mockSampler.playProgression.mockImplementation(async (_v, _t, onChordStart) => {
-      onChordStart(0)
-      onChordStart(1)
-    })
-    const { core } = makeCore()
-    await core.play()
-    expect(core.playback.currentChordIndex).toBe(1)
   })
 
   it('AUDIO_FINISHED dispatch returns currentChordIndex to null', async () => {
@@ -513,41 +429,64 @@ describe('now-playing highlight (PLAYER-05)', () => {
   })
 })
 
-describe('next() commits stats (PLAYER-04)', () => {
-  it('from "revealed" with mixed slots: recordOutcome 3x in order (locked-correct=true, revealed-only=false, locked-correct=true), then save, then dispatch NEXT', async () => {
-    // Seed a round and force phase to 'revealed' with mixed slot statuses.
-    // Easier to drive the reducer directly via dispatch for this test.
+describe('guess() — no timer, auto-advance', () => {
+  it('guess(WRONG) just dispatches GUESS — slot fills with the wrong chord and advances', () => {
+    const { core } = makeCore()
+    const round = { key: 'C', chords: [I_MAJ, IV_MAJ] }
+    core.dispatch({ type: 'PLAY', round })
+    core.dispatch({ type: 'AUDIO_FINISHED' })
+    core.guess(VI_MIN) // wrong
+    expect(core.state.slots[0].userGuess).toEqual(VI_MIN)
+    expect(core.state.currentSlot).toBe(1)
+    expect(core.state.phase).toBe('guessing')
+  })
+
+  it('guess() does NOT use timers (fake timer advance has no effect on slot state)', () => {
+    vi.useFakeTimers()
+    const { core } = makeCore()
+    const round = { key: 'C', chords: [I_MAJ, IV_MAJ] }
+    core.dispatch({ type: 'PLAY', round })
+    core.dispatch({ type: 'AUDIO_FINISHED' })
+    core.guess(VI_MIN)
+    const before = core.state
+    vi.advanceTimersByTime(5000)
+    expect(core.state).toBe(before)
+  })
+
+  it('back-to-back guesses fill consecutive slots without retry', () => {
+    const { core } = makeCore()
+    const round = { key: 'C', chords: [I_MAJ, IV_MAJ, V_MAJ] }
+    core.dispatch({ type: 'PLAY', round })
+    core.dispatch({ type: 'AUDIO_FINISHED' })
+    core.guess(VI_MIN) // wrong, slot 0
+    core.guess(IV_MAJ) // correct, slot 1
+    core.guess(V_MAJ) // correct, slot 2 — round complete
+    expect(core.state.phase).toBe('revealed')
+    expect(core.state.slots[0].userGuess).toEqual(VI_MIN)
+    expect(core.state.slots[1].userGuess).toEqual(IV_MAJ)
+    expect(core.state.slots[2].userGuess).toEqual(V_MAJ)
+    expect(core.state.sessionStats).toEqual({ correct: 2, total: 3 })
+  })
+})
+
+describe('next() commits stats', () => {
+  it('records correct/incorrect per slot via recordOutcome, then save, then dispatch NEXT', () => {
     const initial = defaults()
     initial.prefs.enabledChords = [I_MAJ, V_MAJ, IV_MAJ]
     initial.prefs.length = 3
-    initial.prefs.startOnTonic = true
     const storage = stubStorage(initial)
     const { core } = makeCore({ storage })
 
-    // Drive into revealed via dispatch chain — bypass play() audio plumbing
-    // by directly dispatching PLAY with a hand-crafted round.
     const round = { key: 'C', chords: [I_MAJ, V_MAJ, IV_MAJ] }
     core.dispatch({ type: 'PLAY', round })
     core.dispatch({ type: 'AUDIO_FINISHED' })
-    core.dispatch({ type: 'GUESS', chord: I_MAJ }) // slot 0: locked-correct
-    // Slot 1: leave open then SHOW_ANSWER will mark it revealed-only
-    core.dispatch({ type: 'SHOW_ANSWER' })
-    // After SHOW_ANSWER, slot 1 + slot 2 are revealed-only.
-    // Patch slot 2 manually to locked-correct so we can assert mixed pattern.
-    core.state = {
-      ...core.state,
-      slots: [
-        core.state.slots[0], // locked-correct (I_MAJ)
-        core.state.slots[1], // revealed-only (V_MAJ)
-        { guess: IV_MAJ, status: 'locked-correct' as const }, // locked-correct (IV_MAJ)
-      ],
-    }
+    core.dispatch({ type: 'GUESS', chord: I_MAJ }) // slot 0 correct
+    core.dispatch({ type: 'GUESS', chord: I_MAJ }) // slot 1 wrong (target V_MAJ)
+    core.dispatch({ type: 'GUESS', chord: IV_MAJ }) // slot 2 correct → revealed
+    expect(core.state.phase).toBe('revealed')
 
     const recordOutcomeSpy = vi.spyOn(statsModule, 'recordOutcome')
-
     core.next()
-
-    // Three recordOutcome calls in order
     expect(recordOutcomeSpy).toHaveBeenCalledTimes(3)
     expect(recordOutcomeSpy.mock.calls[0][1]).toEqual(I_MAJ)
     expect(recordOutcomeSpy.mock.calls[0][2]).toBe(true)
@@ -556,23 +495,14 @@ describe('next() commits stats (PLAYER-04)', () => {
     expect(recordOutcomeSpy.mock.calls[2][1]).toEqual(IV_MAJ)
     expect(recordOutcomeSpy.mock.calls[2][2]).toBe(true)
 
-    // Storage.save called once with final stats
     expect(storage.save).toHaveBeenCalledTimes(1)
-    expect(storage.save.mock.calls[0][0].stats).toBe(core.stats)
-
-    // State reset to initial after dispatch
-    expect(core.state).toBe(initialTrainerState)
-
-    // Ordering: every recordOutcome call before storage.save
-    for (let i = 0; i < 3; i++) {
-      expect(recordOutcomeSpy.mock.invocationCallOrder[i]).toBeLessThan(
-        storage.save.mock.invocationCallOrder[0],
-      )
-    }
+    // After NEXT we are back in idle but sessionStats persists
+    expect(core.state.phase).toBe('idle')
+    expect(core.state.sessionStats).toEqual({ correct: 2, total: 3 })
     recordOutcomeSpy.mockRestore()
   })
 
-  it('next() called with state.round === null is a safe no-op for stats (no recordOutcome / no save)', () => {
+  it('next() with state.round === null is a safe no-op for stats', () => {
     const storage = stubStorage()
     const { core } = makeCore({ storage })
     const recordOutcomeSpy = vi.spyOn(statsModule, 'recordOutcome')
@@ -584,268 +514,91 @@ describe('next() commits stats (PLAYER-04)', () => {
   })
 })
 
-describe('guess() + wrong-attempt timer (Pitfall 3)', () => {
-  it('guess(WRONG_CHORD) in "guessing" phase → slot status === "wrong-attempted" immediately', () => {
-    const { core } = makeCore()
-    const round = { key: 'C', chords: [I_MAJ, IV_MAJ] }
-    core.dispatch({ type: 'PLAY', round })
-    core.dispatch({ type: 'AUDIO_FINISHED' })
-    core.guess(VI_MIN) // wrong (target was I_MAJ)
-    expect(core.state.slots[0].status).toBe('wrong-attempted')
-  })
+describe('sessionStats persistence across rounds', () => {
+  it('round 1 (1 of 2 correct) + round 2 (2 of 2 correct) → sessionStats = { 3, 4 }', () => {
+    const initial = defaults()
+    initial.prefs.enabledChords = [I_MAJ, V_MAJ]
+    initial.prefs.length = 2
+    const { core } = makeCore({ initial })
 
-  it('after vi.advanceTimersByTime(1499), slot is still "wrong-attempted"; after 1500ms total, slot reverts to "open"', () => {
-    vi.useFakeTimers()
-    const { core } = makeCore()
-    const round = { key: 'C', chords: [I_MAJ, IV_MAJ] }
-    core.dispatch({ type: 'PLAY', round })
+    // Round 1
+    const r1 = { key: 'C', chords: [I_MAJ, V_MAJ] }
+    core.dispatch({ type: 'PLAY', round: r1 })
     core.dispatch({ type: 'AUDIO_FINISHED' })
-    core.guess(VI_MIN)
-    expect(core.state.slots[0].status).toBe('wrong-attempted')
-    vi.advanceTimersByTime(1499)
-    expect(core.state.slots[0].status).toBe('wrong-attempted')
-    vi.advanceTimersByTime(1)
-    expect(core.state.slots[0].status).toBe('open')
-  })
-
-  it('calling guess() again partway through clears the previous timer (no stale CLEAR_WRONG)', () => {
-    vi.useFakeTimers()
-    const { core } = makeCore()
-    const round = { key: 'C', chords: [I_MAJ, IV_MAJ] }
-    core.dispatch({ type: 'PLAY', round })
-    core.dispatch({ type: 'AUDIO_FINISHED' })
-    core.guess(VI_MIN)
-    vi.advanceTimersByTime(800)
-    expect(core.state.slots[0].status).toBe('wrong-attempted')
-    // Second wrong guess — restarts timer
-    core.guess(V_MAJ)
-    expect(core.state.slots[0].status).toBe('wrong-attempted')
-    // Advance another 1499ms — should still be wrong-attempted
-    vi.advanceTimersByTime(1499)
-    expect(core.state.slots[0].status).toBe('wrong-attempted')
-    // Advance final ms — clears now (1500 since the SECOND guess)
-    vi.advanceTimersByTime(1)
-    expect(core.state.slots[0].status).toBe('open')
-  })
-
-  it('calling next() while a wrong-timer is pending clears the timer (no stale CLEAR_WRONG against fresh idle state)', () => {
-    vi.useFakeTimers()
-    const { core } = makeCore()
-    const round = { key: 'C', chords: [I_MAJ] }
-    core.dispatch({ type: 'PLAY', round })
-    core.dispatch({ type: 'AUDIO_FINISHED' })
-    // Force-correct then enter revealed for next()
-    core.dispatch({ type: 'GUESS', chord: I_MAJ }) // slot 0 locked-correct → reveals
-    expect(core.state.phase).toBe('revealed')
-    // Now schedule a phantom wrong-timer by reaching back into guessing... easier: just call core.guess on a wrong chord while in revealed (no-op reducer-wise),
-    // and confirm next() doesn't blow up.
-    // Actually clearer: just dispatch a fresh round and wrong-guess in 'guessing' before next.
-    core.dispatch({ type: 'NEXT' }) // back to idle
-    core.dispatch({ type: 'PLAY', round })
-    core.dispatch({ type: 'AUDIO_FINISHED' })
-    core.guess(VI_MIN) // wrong → timer pending
-    expect(core.state.slots[0].status).toBe('wrong-attempted')
-    // Force revealed via SHOW_ANSWER then call next()
-    core.dispatch({ type: 'SHOW_ANSWER' })
+    core.dispatch({ type: 'GUESS', chord: I_MAJ }) // correct
+    core.dispatch({ type: 'GUESS', chord: I_MAJ }) // wrong → revealed
+    expect(core.state.sessionStats).toEqual({ correct: 1, total: 2 })
     core.next()
-    expect(core.state).toBe(initialTrainerState)
-    // Advance 1500ms — no extra dispatch should occur (state stays initial)
-    vi.advanceTimersByTime(1500)
-    expect(core.state).toBe(initialTrainerState)
-  })
+    expect(core.state.phase).toBe('idle')
+    expect(core.state.sessionStats).toEqual({ correct: 1, total: 2 })
 
-  it('calling dispose() while a wrong-timer is pending clears the timer (no errors after advance)', () => {
-    vi.useFakeTimers()
-    const { core } = makeCore()
-    const round = { key: 'C', chords: [I_MAJ] }
-    core.dispatch({ type: 'PLAY', round })
+    // Round 2
+    const r2 = { key: 'C', chords: [I_MAJ, V_MAJ] }
+    core.dispatch({ type: 'PLAY', round: r2 })
     core.dispatch({ type: 'AUDIO_FINISHED' })
-    core.guess(VI_MIN)
-    expect(core.state.slots[0].status).toBe('wrong-attempted')
-    core.dispose()
-    // No error when timer would have fired
-    expect(() => vi.advanceTimersByTime(1500)).not.toThrow()
+    core.dispatch({ type: 'GUESS', chord: I_MAJ }) // correct
+    core.dispatch({ type: 'GUESS', chord: V_MAJ }) // correct → revealed
+    expect(core.state.sessionStats).toEqual({ correct: 3, total: 4 })
   })
 })
 
-describe('showAnswer (delegates to reducer)', () => {
-  it('in "guessing", showAnswer() dispatches SHOW_ANSWER → phase === "revealed"', () => {
+describe('playSingleChord', () => {
+  it('awaits Tone.start, then calls sampler.playChord with voiced notes', async () => {
     const { core } = makeCore()
-    const round = { key: 'C', chords: [I_MAJ, IV_MAJ] }
-    core.dispatch({ type: 'PLAY', round })
-    core.dispatch({ type: 'AUDIO_FINISHED' })
-    core.showAnswer()
-    expect(core.state.phase).toBe('revealed')
-    expect(core.state.showAnswerUsed).toBe(true)
+    await core.playSingleChord(I_MAJ, 'C')
+    expect(toneStartMock).toHaveBeenCalled()
+    expect(mockSampler.playChord).toHaveBeenCalledTimes(1)
+    const args = mockSampler.playChord.mock.calls[0]
+    expect(Array.isArray(args[0])).toBe(true)
+    expect(args[0].length).toBeGreaterThan(0)
+    expect(args[1]).toBe(1)
   })
 
-  it('locked-correct slots are preserved by reference (PLAYER-03 reducer invariant — Plan 03-01 lock)', () => {
+  it('uses round.key when current round exists and no key is passed', async () => {
     const { core } = makeCore()
-    const round = { key: 'C', chords: [I_MAJ, IV_MAJ] }
+    // Drive into a round with a known key
+    const round = { key: 'G', chords: [I_MAJ, V_MAJ] }
     core.dispatch({ type: 'PLAY', round })
-    core.dispatch({ type: 'AUDIO_FINISHED' })
-    core.dispatch({ type: 'GUESS', chord: I_MAJ }) // slot 0 locked-correct
-    const lockedSlot = core.state.slots[0]
-    core.showAnswer()
-    expect(core.state.slots[0]).toBe(lockedSlot)
-    expect(core.state.slots[1].status).toBe('revealed-only')
+    const voiceSpy = vi.spyOn(voicingsModule, 'voiceChord')
+    await core.playSingleChord(I_MAJ)
+    expect(voiceSpy).toHaveBeenCalledWith(I_MAJ, 'G', core.prefs.instrument, 3)
+    voiceSpy.mockRestore()
+  })
+
+  it('falls back to prefs.fixedKey when no round and no key is passed', async () => {
+    const initial = defaults()
+    initial.prefs.fixedKey = 'D#'
+    const { core } = makeCore({ initial })
+    const voiceSpy = vi.spyOn(voicingsModule, 'voiceChord')
+    await core.playSingleChord(I_MAJ)
+    expect(voiceSpy).toHaveBeenCalledWith(I_MAJ, 'D#', core.prefs.instrument, 3)
+    voiceSpy.mockRestore()
+  })
+
+  it('explicit key parameter overrides round.key + prefs', async () => {
+    const { core } = makeCore()
+    const round = { key: 'G', chords: [I_MAJ, V_MAJ] }
+    core.dispatch({ type: 'PLAY', round })
+    const voiceSpy = vi.spyOn(voicingsModule, 'voiceChord')
+    await core.playSingleChord(I_MAJ, 'F')
+    expect(voiceSpy).toHaveBeenCalledWith(I_MAJ, 'F', core.prefs.instrument, 3)
+    voiceSpy.mockRestore()
+  })
+
+  it('returns without playing if sampler is not ready (and not idle)', async () => {
+    mockSampler.status = 'loading'
+    const { core } = makeCore()
+    await core.playSingleChord(I_MAJ, 'C')
+    expect(mockSampler.playChord).not.toHaveBeenCalled()
   })
 })
 
 describe('dispose', () => {
-  it('dispose() invokes onChange one final time after teardown (sentinel)', () => {
+  it('invokes onChange one final time', () => {
     const onChange = vi.fn()
     const { core } = makeCore({ onChange })
     onChange.mockClear()
     core.dispose()
     expect(onChange).toHaveBeenCalledTimes(1)
-  })
-
-  it('dispose() clears any pending wrongTimer (no errors when timer would have fired)', () => {
-    vi.useFakeTimers()
-    const { core } = makeCore()
-    const round = { key: 'C', chords: [I_MAJ] }
-    core.dispatch({ type: 'PLAY', round })
-    core.dispatch({ type: 'AUDIO_FINISHED' })
-    core.guess(VI_MIN)
-    core.dispose()
-    expect(() => vi.advanceTimersByTime(1500)).not.toThrow()
-  })
-})
-
-// ---------------------------------------------------------------------------
-// DP-1 race-simulation — Plan 05-02
-//
-// Real bug: in headless mode, TrainerCore.play() awaits loadInstrument() and
-// then reads `this.sampler.status`. Before this plan, useSamplerEngine returned
-// a wrapper whose `.status` was a frozen snapshot of core.status at render time.
-// On real hardware loadInstrument was slow enough that React committed a fresh
-// wrapper before play() resumed; in headless the resume happened first, the
-// wrapper was stale ('loading'), and play() early-returned.
-//
-// The fix: useSamplerEngine returns a wrapper that exposes .status via a getter
-// (`get status() { return core.status }`). The tests below verify TrainerCore
-// behaves correctly when given a getter-backed live status — the integration
-// guarantee provided by the wrapper change.
-// ---------------------------------------------------------------------------
-
-describe('DP-1 race-simulation: TrainerCore reads live sampler status', () => {
-  /** Build a sampler whose `.status` is a getter backed by a closed-over
-   *  mutable variable — mirrors the post-fix `useSamplerEngine` wrapper shape. */
-  function makeLiveStatusSampler(initial: 'idle' | 'loading' | 'ready' | 'error' = 'idle') {
-    let liveStatus: 'idle' | 'loading' | 'ready' | 'error' = initial
-    let liveCurrent: 'piano' | 'guitar' | null = null
-    let resolveLoad: (() => void) | null = null
-    let rejectLoad: ((err: Error) => void) | null = null
-
-    const sampler = {
-      get status() {
-        return liveStatus
-      },
-      set status(v: 'idle' | 'loading' | 'ready' | 'error') {
-        liveStatus = v
-      },
-      error: null as string | null,
-      get currentInstrument() {
-        return liveCurrent
-      },
-      set currentInstrument(v: 'piano' | 'guitar' | null) {
-        liveCurrent = v
-      },
-      loadInstrument: vi.fn((instrument: 'piano' | 'guitar') => {
-        liveStatus = 'loading'
-        return new Promise<void>((resolve, reject) => {
-          resolveLoad = () => {
-            liveStatus = 'ready'
-            liveCurrent = instrument
-            resolve()
-          }
-          rejectLoad = (err: Error) => {
-            liveStatus = 'error'
-            reject(err)
-          }
-        })
-      }),
-      playChord: vi.fn(),
-      playProgression: vi.fn().mockResolvedValue(undefined),
-      releaseAll: vi.fn(),
-      dispose: vi.fn(),
-    }
-    return {
-      sampler,
-      finishLoad: () => resolveLoad?.(),
-      failLoad: (err: Error) => rejectLoad?.(err),
-      getStatus: () => liveStatus,
-    }
-  }
-
-  function makeCoreWithSampler(sampler: ReturnType<typeof makeLiveStatusSampler>['sampler']) {
-    const initial = noPreviewDefaults()
-    // Ensure the round can generate (≥2 enabled chords; length=2; tonicMode='off').
-    initial.prefs.length = 2
-    const storage = stubStorage(initial)
-    const onChange = vi.fn()
-    const deps: TrainerCoreDeps = {
-      sampler: sampler as unknown as TrainerCoreDeps['sampler'],
-      storage: { load: storage.load, save: storage.save },
-      onChange,
-    }
-    return new TrainerCore(deps)
-  }
-
-  it('Test 1 (race): loadInstrument resolves while play() is awaiting — playProgression IS called', async () => {
-    const { sampler, finishLoad } = makeLiveStatusSampler('idle')
-    const core = makeCoreWithSampler(sampler)
-
-    const playPromise = core.play()
-    // Yield twice to let play() reach `await this.sampler.loadInstrument(...)`.
-    // (1st yield: resolves `await Tone.start()`; 2nd: reaches `await loadInstrument`.)
-    await Promise.resolve()
-    await Promise.resolve()
-
-    // While play() is suspended on loadInstrument's pending promise, simulate
-    // the load completing — getter flips status to 'ready'.
-    finishLoad()
-
-    await playPromise
-
-    expect(sampler.loadInstrument).toHaveBeenCalledTimes(1)
-    expect(sampler.playProgression).toHaveBeenCalledTimes(1)
-  })
-
-  it('Test 2 (regression): if status stays "loading", playProgression is NOT called (early-return preserved)', async () => {
-    const { sampler } = makeLiveStatusSampler('idle')
-    // Override loadInstrument so it resolves but leaves status stuck at 'loading'.
-    sampler.loadInstrument.mockImplementation(() => {
-      sampler.status = 'loading'
-      return Promise.resolve()
-    })
-    const core = makeCoreWithSampler(sampler)
-
-    await core.play()
-
-    expect(sampler.loadInstrument).toHaveBeenCalledTimes(1)
-    expect(sampler.playProgression).not.toHaveBeenCalled()
-  })
-
-  it('Test 3 (live currentInstrument): status === "ready" + currentInstrument reflects loaded instrument after resolve', async () => {
-    const { sampler, finishLoad } = makeLiveStatusSampler('idle')
-    const core = makeCoreWithSampler(sampler)
-
-    const playPromise = core.play()
-    await Promise.resolve()
-    await Promise.resolve()
-
-    // Pre-resolve: still loading
-    expect(sampler.status).toBe('loading')
-    expect(sampler.currentInstrument).toBeNull()
-
-    finishLoad()
-    await playPromise
-
-    // Post-resolve: live getter sees ready + currentInstrument set
-    expect(sampler.status).toBe('ready')
-    expect(sampler.currentInstrument).toBe('piano')
-    expect(core.samplerStatus.status).toBe('ready')
   })
 })

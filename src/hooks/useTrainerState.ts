@@ -1,6 +1,13 @@
-// src/hooks/useTrainerState.ts — Pure FSM reducer for the trainer (plan 03-01).
+// src/hooks/useTrainerState.ts — Pure FSM reducer for the trainer (phase 06 polish).
 // No React, no Tone, no side effects, no time/random/IO dependence.
 // Allowed imports: chordKey + Chord (value/type) from chordVocab; Round (type) from roundEngine.
+//
+// PHASE 06 SEMANTICS (UX overhaul):
+//   - GUESS auto-advances every guess (right or wrong); slot is locked once filled.
+//   - The reveal/clear actions and the transient wrong-flash status were removed.
+//   - SlotState only tracks `userGuess` — correctness is derived against round.chords[i].
+//   - sessionStats counts correct/total across rounds (resets only on page reload, since
+//     NEXT preserves it).
 import { chordKey, type Chord } from '../training/chordVocab'
 import type { Round } from '../training/roundEngine'
 
@@ -9,8 +16,13 @@ import type { Round } from '../training/roundEngine'
 export type Phase = 'idle' | 'playing' | 'guessing' | 'revealed'
 
 export interface SlotState {
-  guess: Chord | null
-  status: 'open' | 'wrong-attempted' | 'locked-correct' | 'revealed-only'
+  /** The chord the user clicked when this slot was active. null = slot still open. */
+  userGuess: Chord | null
+}
+
+export interface SessionStats {
+  correct: number
+  total: number
 }
 
 export interface TrainerState {
@@ -18,16 +30,14 @@ export interface TrainerState {
   round: Round | null
   currentSlot: number
   slots: SlotState[]
-  showAnswerUsed: boolean
+  sessionStats: SessionStats
 }
 
 export type TrainerAction =
   | { type: 'PLAY'; round: Round }
   | { type: 'AUDIO_FINISHED' }
   | { type: 'GUESS'; chord: Chord }
-  | { type: 'SHOW_ANSWER' }
   | { type: 'NEXT' }
-  | { type: 'CLEAR_WRONG' }
 
 // ─── Initial state ────────────────────────────────────────────────────────────
 
@@ -36,7 +46,14 @@ export const initialTrainerState: TrainerState = {
   round: null,
   currentSlot: 0,
   slots: [],
-  showAnswerUsed: false,
+  sessionStats: { correct: 0, total: 0 },
+}
+
+// ─── Helpers (pure) ───────────────────────────────────────────────────────────
+
+/** True iff the slot's userGuess matches the actual chord at that index. */
+export function isSlotCorrect(slot: SlotState, actual: Chord): boolean {
+  return slot.userGuess !== null && chordKey(slot.userGuess) === chordKey(actual)
 }
 
 // ─── Reducer ──────────────────────────────────────────────────────────────────
@@ -44,10 +61,9 @@ export const initialTrainerState: TrainerState = {
 /**
  * Pure FSM reducer. Same input → same output, every call.
  *
- * NEXT returns `initialTrainerState` (the imported constant — same reference).
- * The hook (Plan 03-02) MUST commit stats BEFORE dispatching NEXT, since the
- * reducer itself only resets and has no access to the previous round's slots
- * after this dispatch.
+ * NEXT returns a fresh idle state that PRESERVES sessionStats — counters keep
+ * accumulating across rounds and only reset when the module is re-imported
+ * (i.e. page reload).
  */
 export function trainerReducer(state: TrainerState, action: TrainerAction): TrainerState {
   switch (action.type) {
@@ -57,47 +73,50 @@ export function trainerReducer(state: TrainerState, action: TrainerAction): Trai
         phase: 'playing',
         round: action.round,
         currentSlot: 0,
-        slots: action.round.chords.map(() => ({ guess: null, status: 'open' as const })),
-        showAnswerUsed: false,
+        slots: action.round.chords.map(() => ({ userGuess: null })),
+        sessionStats: state.sessionStats,
       }
     case 'AUDIO_FINISHED':
       if (state.phase !== 'playing') return state
       return { ...state, phase: 'guessing' }
     case 'GUESS': {
       if (state.phase !== 'guessing' || state.round === null) return state
-      const target = state.round.chords[state.currentSlot]
-      const correct = chordKey(action.chord) === chordKey(target)
       const slots = state.slots.slice()
-      if (correct) {
-        slots[state.currentSlot] = { guess: action.chord, status: 'locked-correct' }
-        const nextSlot = state.currentSlot + 1
-        const done = nextSlot >= state.round.chords.length
-        return { ...state, slots, currentSlot: nextSlot, phase: done ? 'revealed' : 'guessing' }
+      slots[state.currentSlot] = { userGuess: action.chord }
+      const nextSlot = state.currentSlot + 1
+      const done = nextSlot >= state.round.chords.length
+      if (!done) {
+        return { ...state, slots, currentSlot: nextSlot }
       }
-      slots[state.currentSlot] = { ...slots[state.currentSlot], status: 'wrong-attempted' }
-      return { ...state, slots }
-    }
-    case 'CLEAR_WRONG': {
-      if (state.phase !== 'guessing') return state
-      const slots = state.slots.map(s =>
-        s.status === 'wrong-attempted' ? { ...s, status: 'open' as const } : s
-      )
-      return { ...state, slots }
-    }
-    case 'SHOW_ANSWER': {
-      if (state.phase !== 'guessing' || state.round === null) return state
-      const slots = state.slots.map(s =>
-        s.status === 'open' || s.status === 'wrong-attempted'
-          ? { ...s, status: 'revealed-only' as const }
-          : s
-      )
-      return { ...state, slots, phase: 'revealed', showAnswerUsed: true }
+      // Round complete — count correct slots and update sessionStats.
+      const round = state.round
+      let correctCount = 0
+      for (let i = 0; i < slots.length; i++) {
+        if (isSlotCorrect(slots[i], round.chords[i])) correctCount++
+      }
+      return {
+        ...state,
+        slots,
+        currentSlot: nextSlot,
+        phase: 'revealed',
+        sessionStats: {
+          correct: state.sessionStats.correct + correctCount,
+          total: state.sessionStats.total + slots.length,
+        },
+      }
     }
     case 'NEXT':
-      return initialTrainerState
+      // Preserve sessionStats across round boundaries. Page reload is the only reset.
+      return {
+        phase: 'idle',
+        round: null,
+        currentSlot: 0,
+        slots: [],
+        sessionStats: state.sessionStats,
+      }
     default: {
       const _exhaustive: never = action
-      void _exhaustive // satisfy TS6133 (noUnusedLocals) while preserving exhaustiveness check
+      void _exhaustive
       return state
     }
   }

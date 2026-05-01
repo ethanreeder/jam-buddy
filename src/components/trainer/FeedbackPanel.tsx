@@ -1,64 +1,119 @@
-// src/components/trainer/FeedbackPanel.tsx — Plan 04-03 Task 3.
+// src/components/trainer/FeedbackPanel.tsx — Phase 06 polish.
 //
-// Stateless leaf component: one cell per round.chords slot, in progression
-// order. Cell visual derives PURELY from props:
-//   - state.slots[i].status (open / wrong-attempted / locked-correct / revealed-only)
-//   - playback.currentChordIndex (now-playing highlight when === i)
+// Renders one cell per round.chords slot. Auto-advance flow:
+//   - phase idle:   no slots rendered (round === null)
+//   - phase playing/guessing:
+//       slot index < currentSlot          → filled and locked (correct=green, wrong=red+stacked)
+//       slot index === currentSlot         → active (subtle pulse highlight)
+//       slot index > currentSlot           → empty placeholder
+//   - phase revealed:
+//       all slots filled. Wrong cells render two stacked labels:
+//         top    = userGuess (red, strike-through) — clickable, plays user's wrong chord
+//         bottom = actual chord (red, normal)     — clickable, plays correct chord
+//       Correct cells render single chord label (green border).
 //
-// No internal state. The 1500ms wrong-flash CLEAR_WRONG dispatch lives in
-// TrainerCore (Phase 3), not here.
+// The now-playing highlight (playback.currentChordIndex) takes visual priority
+// during the playing/guessing phases.
 //
-// Component contract (Pitfall 9): pure-prop only — never imports the composition hook.
+// Pure-prop component. onPlayChord lets revealed-phase clicks A/B preview chords.
 
 import type { TrainerState } from '../../hooks/useTrainerState'
+import { isSlotCorrect } from '../../hooks/useTrainerState'
 import type { PlaybackState } from '../../hooks/useTrainer'
-import { chordLabel } from '../../training/chordVocab'
+import { chordLabel, type Chord } from '../../training/chordVocab'
 
 interface FeedbackPanelProps {
   state: TrainerState
   playback: PlaybackState
+  /** Plays a single chord in isolation. Wired in revealed phase for A/B comparison. */
+  onPlayChord?: (chord: Chord) => void
 }
 
-export function FeedbackPanel({ state, playback }: FeedbackPanelProps) {
+const CELL_BASE = 'min-w-20 min-h-20 px-3 py-2 rounded-lg flex flex-col items-center justify-center font-medium border-2'
+const CELL_EMPTY = 'border-zinc-700 bg-zinc-900 text-zinc-600'
+const CELL_ACTIVE = 'border-indigo-500 bg-zinc-800 text-zinc-200 animate-pulse'
+const CELL_CORRECT = 'border-emerald-500 bg-emerald-950/30 text-emerald-200'
+const CELL_WRONG = 'border-red-500 bg-red-950/30 text-red-200'
+const NOW_PLAYING_RING = 'ring-2 ring-indigo-500 shadow-lg shadow-indigo-500/30 scale-105'
+
+export function FeedbackPanel({ state, playback, onPlayChord }: FeedbackPanelProps) {
   if (state.round === null) {
-    return (
-      <div className="bg-zinc-800 rounded-xl p-4 text-zinc-500 text-sm">
-        No round in progress
-      </div>
-    )
+    return null
   }
+  const round = state.round
+  const phase = state.phase
 
   return (
-    <div className="bg-zinc-800 rounded-xl p-4 flex gap-2 flex-wrap">
-      {state.round.chords.map((target, i) => {
+    <div className="bg-zinc-800/50 rounded-xl p-4 flex gap-3 flex-wrap justify-center">
+      {round.chords.map((actual, i) => {
         const slot = state.slots[i]
         const isNowPlaying = playback.currentChordIndex === i
+        const filled = slot && slot.userGuess !== null
+        const isActive = phase === 'guessing' && i === state.currentSlot && !filled
+        const correct = filled && isSlotCorrect(slot, actual)
 
-        let cls = 'min-w-14 min-h-14 px-3 py-2 rounded-lg flex items-center justify-center font-medium '
-        let text = ''
-
-        if (slot && slot.status === 'locked-correct' && slot.guess) {
-          cls += 'bg-green-600 text-white'
-          text = chordLabel(slot.guess)
-        } else if (slot && slot.status === 'wrong-attempted') {
-          cls += 'bg-red-600/40 animate-pulse text-white'
-          text = ''
-        } else if (slot && slot.status === 'revealed-only') {
-          cls += 'bg-zinc-700 text-zinc-400'
-          text = chordLabel(target)
+        let cellCls = CELL_BASE + ' '
+        if (filled && correct) {
+          cellCls += CELL_CORRECT
+        } else if (filled && !correct) {
+          cellCls += CELL_WRONG
+        } else if (isActive) {
+          cellCls += CELL_ACTIVE
         } else {
-          // open (or undefined slot — defensive default)
-          cls += 'bg-zinc-900 text-zinc-600'
-          text = ''
+          cellCls += CELL_EMPTY
+        }
+        if (isNowPlaying) cellCls += ' ' + NOW_PLAYING_RING
+
+        const testId = `feedback-slot-${i}`
+
+        // Filled + wrong → stacked labels (user guess strike-through over actual chord)
+        if (filled && !correct && slot.userGuess !== null) {
+          const userGuess = slot.userGuess
+          const isClickable = phase === 'revealed' && onPlayChord
+          const topCls = 'text-sm line-through ' +
+            (isClickable ? 'cursor-pointer hover:text-red-100' : '')
+          const botCls = 'text-base mt-0.5 ' +
+            (isClickable ? 'cursor-pointer hover:text-red-100' : '')
+          return (
+            <div key={i} data-testid={testId} className={cellCls}>
+              <span
+                className={topCls}
+                data-testid={`feedback-slot-${i}-guess`}
+                onClick={isClickable ? () => onPlayChord(userGuess) : undefined}
+              >
+                {chordLabel(userGuess)}
+              </span>
+              <span
+                className={botCls}
+                data-testid={`feedback-slot-${i}-actual`}
+                onClick={isClickable ? () => onPlayChord(actual) : undefined}
+              >
+                {chordLabel(actual)}
+              </span>
+            </div>
+          )
         }
 
-        if (isNowPlaying) {
-          cls += ' scale-105 ring-2 ring-indigo-500 shadow-lg shadow-indigo-500/30'
+        // Filled + correct → single label (also clickable in revealed phase to hear it)
+        if (filled && correct && slot.userGuess !== null) {
+          const isClickable = phase === 'revealed' && onPlayChord
+          const guess = slot.userGuess
+          return (
+            <div
+              key={i}
+              data-testid={testId}
+              className={cellCls + (isClickable ? ' cursor-pointer hover:bg-emerald-900/40' : '')}
+              onClick={isClickable ? () => onPlayChord(guess) : undefined}
+            >
+              <span className="text-base">{chordLabel(guess)}</span>
+            </div>
+          )
         }
 
+        // Active or empty
         return (
-          <div key={i} data-testid={`feedback-slot-${i}`} className={cls}>
-            {text || '—'}
+          <div key={i} data-testid={testId} className={cellCls}>
+            <span className="text-base">—</span>
           </div>
         )
       })}

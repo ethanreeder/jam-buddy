@@ -17,16 +17,14 @@ interface RoundPlayerProps {
   canPlay: boolean
   onPlay: () => void
   onReplay: () => void
-  onShowAnswer: () => void
   onNext: () => void
 }
 
 export function RoundPlayer({
-  state, sampler, canPlay, onPlay, onReplay, onShowAnswer, onNext,
+  state, sampler, canPlay, onPlay, onReplay, onNext,
 }: RoundPlayerProps) {
   const playDisabled = !canPlay || sampler.status === 'loading' || sampler.status === 'error'
   const showReplay = state.phase !== 'idle'
-  const showShowAnswer = state.phase === 'guessing'
   const showNext = state.phase === 'revealed'
 
   return (
@@ -49,14 +47,6 @@ export function RoundPlayer({
             className="px-4 py-2 rounded-lg font-medium bg-zinc-700 hover:bg-zinc-600 text-zinc-200"
           >
             Replay
-          </button>
-        )}
-        {showShowAnswer && (
-          <button
-            onClick={onShowAnswer}
-            className="px-4 py-2 rounded-lg font-medium bg-zinc-700 hover:bg-zinc-600 text-zinc-200"
-          >
-            Show Answer
           </button>
         )}
         {showNext && (

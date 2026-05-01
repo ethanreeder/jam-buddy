@@ -29,9 +29,9 @@ function makeMockTrainer(overrides: Partial<UseTrainer> = {}): UseTrainer {
     samplerStatus: { status: 'ready' as const, error: null },
     play: vi.fn(),
     replay: vi.fn(),
-    showAnswer: vi.fn(),
     guess: vi.fn(),
     next: vi.fn(),
+    playSingleChord: vi.fn().mockResolvedValue(undefined),
     setPrefs: vi.fn(),
     ...overrides,
   }

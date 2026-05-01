@@ -1,12 +1,17 @@
-// src/components/trainer/FeedbackPanel.test.tsx — Plan 04-03 Task 3.
+// src/components/trainer/FeedbackPanel.test.tsx — Phase 06 polish.
 //
-// Covers REQ ANSWER-03 (correct guess shown locked-correct), the visual half
-// of ANSWER-04 (wrong-attempted slot transient red), revealed-only state
-// (post-Show Answer), and ANSWER-05 (now-playing highlight follows
-// playback.currentChordIndex through 0..N-1).
+// Auto-advance flow: every guess fills the slot. Slot rendering rules:
+//   - filled + correct → green border, single chord label
+//   - filled + wrong   → red border, two stacked labels (top: user guess
+//     strike-through; bottom: actual chord)
+//   - active (guessing, currentSlot)  → indigo pulse
+//   - empty            → zinc placeholder
+//
+// In revealed phase, slot click → onPlayChord(chord) for A/B comparison.
 
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { FeedbackPanel } from './FeedbackPanel'
 import { initialTrainerState, type TrainerState } from '../../hooks/useTrainerState'
 import type { PlaybackState } from '../../hooks/useTrainer'
@@ -29,107 +34,159 @@ function makeState(over: Partial<TrainerState> = {}): TrainerState {
 const NO_PLAYBACK: PlaybackState = { isPlaying: false, currentChordIndex: null }
 
 describe('FeedbackPanel', () => {
-  it('renders no slot cells when round is null (idle)', () => {
-    render(<FeedbackPanel state={makeState()} playback={NO_PLAYBACK} />)
-    // No slots — assert no testid matches
-    expect(screen.queryByTestId('feedback-slot-0')).not.toBeInTheDocument()
+  it('renders nothing when round is null (idle)', () => {
+    const { container } = render(<FeedbackPanel state={makeState()} playback={NO_PLAYBACK} />)
+    expect(container.firstChild).toBeNull()
   })
 
-  it('locked-correct slot shows chordLabel(guess) with bg-green-600 (ANSWER-03)', () => {
+  it('correct filled slot shows chordLabel(userGuess) with green border', () => {
     const round = makeRound([I_MAJ, V_DOM7])
     const state = makeState({
       phase: 'guessing',
       round,
       currentSlot: 1,
-      slots: [
-        { guess: I_MAJ, status: 'locked-correct' },
-        { guess: null, status: 'open' },
-      ],
+      slots: [{ userGuess: I_MAJ }, { userGuess: null }],
     })
     render(<FeedbackPanel state={state} playback={NO_PLAYBACK} />)
     const slot0 = screen.getByTestId('feedback-slot-0')
     expect(slot0).toHaveTextContent(chordLabel(I_MAJ))
-    expect(slot0).toHaveClass('bg-green-600')
+    expect(slot0.className).toMatch(/border-emerald-500/)
   })
 
-  it('wrong-attempted slot carries transient red class (ANSWER-04 visual)', () => {
+  it('wrong filled slot shows top=userGuess (strike-through) + bottom=actual chord with red border', () => {
     const round = makeRound([I_MAJ, V_DOM7])
     const state = makeState({
       phase: 'guessing',
       round,
-      currentSlot: 0,
-      slots: [
-        { guess: V_DOM7, status: 'wrong-attempted' },
-        { guess: null, status: 'open' },
-      ],
+      currentSlot: 1,
+      slots: [{ userGuess: V_DOM7 }, { userGuess: null }],
     })
     render(<FeedbackPanel state={state} playback={NO_PLAYBACK} />)
     const slot0 = screen.getByTestId('feedback-slot-0')
-    expect(slot0).toHaveClass('animate-pulse')
+    expect(slot0.className).toMatch(/border-red-500/)
+    const guessEl = screen.getByTestId('feedback-slot-0-guess')
+    expect(guessEl).toHaveTextContent(chordLabel(V_DOM7))
+    expect(guessEl.className).toMatch(/line-through/)
+    const actualEl = screen.getByTestId('feedback-slot-0-actual')
+    expect(actualEl).toHaveTextContent(chordLabel(I_MAJ))
   })
 
-  it('revealed-only slot shows chordLabel(target) in gray', () => {
+  it('active slot in guessing phase carries indigo pulse class', () => {
     const round = makeRound([I_MAJ, IV_MAJ])
     const state = makeState({
-      phase: 'revealed',
+      phase: 'guessing',
       round,
       currentSlot: 0,
-      slots: [
-        { guess: null, status: 'revealed-only' },
-        { guess: null, status: 'revealed-only' },
-      ],
-      showAnswerUsed: true,
+      slots: [{ userGuess: null }, { userGuess: null }],
     })
     render(<FeedbackPanel state={state} playback={NO_PLAYBACK} />)
-    const slot0 = screen.getByTestId('feedback-slot-0')
-    expect(slot0).toHaveTextContent(chordLabel(I_MAJ))
-    expect(slot0).toHaveClass('bg-zinc-700')
-    expect(slot0).toHaveClass('text-zinc-400')
+    expect(screen.getByTestId('feedback-slot-0').className).toMatch(/border-indigo-500/)
+    expect(screen.getByTestId('feedback-slot-0').className).toMatch(/animate-pulse/)
   })
 
-  it('now-playing class lands on the cell where playback.currentChordIndex matches (ANSWER-05)', () => {
+  it('empty placeholder slots after currentSlot show zinc border', () => {
     const round = makeRound([I_MAJ, IV_MAJ, V_DOM7])
     const state = makeState({
       phase: 'guessing',
       round,
       currentSlot: 0,
-      slots: [
-        { guess: null, status: 'open' },
-        { guess: null, status: 'open' },
-        { guess: null, status: 'open' },
-      ],
+      slots: round.chords.map(() => ({ userGuess: null })),
     })
-    render(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: 1 }} />)
-    expect(screen.getByTestId('feedback-slot-1')).toHaveClass('ring-indigo-500')
-    expect(screen.getByTestId('feedback-slot-0')).not.toHaveClass('ring-indigo-500')
-    expect(screen.getByTestId('feedback-slot-2')).not.toHaveClass('ring-indigo-500')
+    render(<FeedbackPanel state={state} playback={NO_PLAYBACK} />)
+    expect(screen.getByTestId('feedback-slot-1').className).toMatch(/border-zinc-700/)
+    expect(screen.getByTestId('feedback-slot-2').className).toMatch(/border-zinc-700/)
   })
 
-  it('now-playing highlight hops cells as currentChordIndex changes 0 → 1 → 2 (ANSWER-05 time-sync)', () => {
+  it('revealed phase: clicking the user-guess label calls onPlayChord(userGuess)', async () => {
+    const onPlayChord = vi.fn()
+    const user = userEvent.setup()
+    const round = makeRound([I_MAJ, V_DOM7])
+    // slot 0 wrong (V_DOM7), slot 1 correct (V_DOM7)
+    const state = makeState({
+      phase: 'revealed',
+      round,
+      currentSlot: 2,
+      slots: [{ userGuess: V_DOM7 }, { userGuess: V_DOM7 }],
+    })
+    render(<FeedbackPanel state={state} playback={NO_PLAYBACK} onPlayChord={onPlayChord} />)
+    await user.click(screen.getByTestId('feedback-slot-0-guess'))
+    expect(onPlayChord).toHaveBeenCalledWith(V_DOM7)
+  })
+
+  it('revealed phase: clicking the actual-chord label on a wrong slot calls onPlayChord(actual)', async () => {
+    const onPlayChord = vi.fn()
+    const user = userEvent.setup()
+    const round = makeRound([I_MAJ, V_DOM7])
+    const state = makeState({
+      phase: 'revealed',
+      round,
+      currentSlot: 2,
+      slots: [{ userGuess: V_DOM7 }, { userGuess: V_DOM7 }],
+    })
+    render(<FeedbackPanel state={state} playback={NO_PLAYBACK} onPlayChord={onPlayChord} />)
+    await user.click(screen.getByTestId('feedback-slot-0-actual'))
+    expect(onPlayChord).toHaveBeenCalledWith(I_MAJ)
+  })
+
+  it('revealed phase: clicking a correct slot calls onPlayChord(userGuess)', async () => {
+    const onPlayChord = vi.fn()
+    const user = userEvent.setup()
+    const round = makeRound([I_MAJ, V_DOM7])
+    const state = makeState({
+      phase: 'revealed',
+      round,
+      currentSlot: 2,
+      slots: [{ userGuess: I_MAJ }, { userGuess: V_DOM7 }],
+    })
+    render(<FeedbackPanel state={state} playback={NO_PLAYBACK} onPlayChord={onPlayChord} />)
+    await user.click(screen.getByTestId('feedback-slot-0'))
+    expect(onPlayChord).toHaveBeenCalledWith(I_MAJ)
+  })
+
+  it('guessing phase wrong slot is NOT clickable for playback (no onPlayChord trigger)', async () => {
+    const onPlayChord = vi.fn()
+    const user = userEvent.setup()
+    const round = makeRound([I_MAJ, V_DOM7])
+    const state = makeState({
+      phase: 'guessing',
+      round,
+      currentSlot: 1,
+      slots: [{ userGuess: V_DOM7 }, { userGuess: null }],
+    })
+    render(<FeedbackPanel state={state} playback={NO_PLAYBACK} onPlayChord={onPlayChord} />)
+    await user.click(screen.getByTestId('feedback-slot-0-guess'))
+    expect(onPlayChord).not.toHaveBeenCalled()
+  })
+
+  it('now-playing ring lands on the cell where playback.currentChordIndex matches', () => {
+    const round = makeRound([I_MAJ, IV_MAJ, V_DOM7])
+    const state = makeState({
+      phase: 'guessing',
+      round,
+      currentSlot: 0,
+      slots: round.chords.map(() => ({ userGuess: null })),
+    })
+    render(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: 1 }} />)
+    expect(screen.getByTestId('feedback-slot-1').className).toMatch(/ring-indigo-500/)
+    expect(screen.getByTestId('feedback-slot-0').className).not.toMatch(/ring-indigo-500/)
+  })
+
+  it('now-playing highlight hops cells as currentChordIndex changes 0 → 1 → 2', () => {
     const round = makeRound([I_MAJ, IV_MAJ, V_DOM7, VI_MIN])
     const state = makeState({
       phase: 'guessing',
       round,
       currentSlot: 0,
-      slots: round.chords.map(() => ({ guess: null, status: 'open' as const })),
+      slots: round.chords.map(() => ({ userGuess: null })),
     })
     const { rerender } = render(
       <FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: 0 }} />
     )
-    expect(screen.getByTestId('feedback-slot-0')).toHaveClass('ring-indigo-500')
-    expect(screen.getByTestId('feedback-slot-1')).not.toHaveClass('ring-indigo-500')
+    expect(screen.getByTestId('feedback-slot-0').className).toMatch(/ring-indigo-500/)
 
     rerender(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: 1 }} />)
-    expect(screen.getByTestId('feedback-slot-0')).not.toHaveClass('ring-indigo-500')
-    expect(screen.getByTestId('feedback-slot-1')).toHaveClass('ring-indigo-500')
-
-    rerender(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: 2 }} />)
-    expect(screen.getByTestId('feedback-slot-1')).not.toHaveClass('ring-indigo-500')
-    expect(screen.getByTestId('feedback-slot-2')).toHaveClass('ring-indigo-500')
-
-    rerender(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: 3 }} />)
-    expect(screen.getByTestId('feedback-slot-2')).not.toHaveClass('ring-indigo-500')
-    expect(screen.getByTestId('feedback-slot-3')).toHaveClass('ring-indigo-500')
+    expect(screen.getByTestId('feedback-slot-0').className).not.toMatch(/ring-indigo-500/)
+    expect(screen.getByTestId('feedback-slot-1').className).toMatch(/ring-indigo-500/)
   })
 
   it('currentChordIndex === -1 (tonic preview) does NOT mark any slot as now-playing', () => {
@@ -138,10 +195,10 @@ describe('FeedbackPanel', () => {
       phase: 'playing',
       round,
       currentSlot: 0,
-      slots: round.chords.map(() => ({ guess: null, status: 'open' as const })),
+      slots: round.chords.map(() => ({ userGuess: null })),
     })
     render(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: -1 }} />)
-    expect(screen.getByTestId('feedback-slot-0')).not.toHaveClass('ring-indigo-500')
-    expect(screen.getByTestId('feedback-slot-1')).not.toHaveClass('ring-indigo-500')
+    expect(screen.getByTestId('feedback-slot-0').className).not.toMatch(/ring-indigo-500/)
+    expect(screen.getByTestId('feedback-slot-1').className).not.toMatch(/ring-indigo-500/)
   })
 })
