@@ -1,30 +1,21 @@
 /**
- * Phase 4 Plan 04-05 — Trainer smoke driver.
+ * Trainer smoke driver — phase 06 polish update.
  *
- * Drives http://localhost:5173/trainer-smoke.html (the multi-page Vite entry
- * that mounts <ChordTrainer />) via Playwright in Chromium AND WebKit.
- * Mirrors Phase 2's scripts/smoke-test.mjs pattern.
+ * Drives http://localhost:5173/trainer-smoke.html in Chromium + WebKit.
  *
- * Per-browser flow:
+ * Phase 06 flow (auto-advance, no Show Answer):
  *   1. Open trainer-smoke.html
- *   2. Click "Pop Foundations" preset → toggles 4 chords (I, V, vi, IV)
- *   3. Click Play (1st) → samples lazy-load. In headless mode the first click
- *      triggers a known timing race in TrainerCore where `this.sampler` is a
- *      stale wrapper whose .status is still 'loading' when play() resumes after
- *      `await loadInstrument()`. The play() invocation early-returns, but the
- *      load itself completes and the next render binds a fresh wrapper.
- *      (Real desktop Chrome does not hit this race; loadInstrument takes longer
- *      than the React commit cycle so the wrapper is rebound before play() resumes.)
- *   4. Wait for "Sampler: ready" to appear in the DOM, then small render-tick.
- *   5. Click Play (2nd) → fresh wrapper has status='ready'; round dispatches.
- *      Wait for state.phase === 'guessing' (Show Answer button visible).
- *   6. Click Show Answer → state.phase === 'revealed' (Next button visible)
- *   7. Click Next → state returns to idle
- *   8. Take a fullPage screenshot
+ *   2. Open settings drawer; click "Pop Foundations" preset; close drawer
+ *   3. Click Play → samples lazy-load. Wait for "Sampler: ready".
+ *   4. Wait for prominent yellow Replay (proves guessing phase reached)
+ *   5. Click 4 chord buttons in AnswerGrid (any 4 — auto-advance fills slots)
+ *   6. ComparisonPanel + PostCheckChordStrip should appear (revealed phase)
+ *   7. Click Next → returns to idle (gear still visible)
+ *   8. Take a full-page screenshot
  *
  * WebKit additionally:
- *   - Toggle Instrument → Guitar; assert MP3-fallback note is visible (Plan 05-02 DP-2)
- *   - Toggle back to Piano (so Play uses a working sample pack)
+ *   - Open drawer, toggle Guitar; assert MP3-fallback note is visible.
+ *   - Toggle Piano back so the round uses a working sample pack.
  *
  * Usage: node scripts/trainer-smoke.mjs
  * Requires: dev server running at http://localhost:5173/trainer-smoke.html
@@ -76,17 +67,17 @@ async function runBrowser(name, launcher) {
     await page.getByRole('heading', { name: /chord trainer/i }).waitFor({ timeout: 5000 })
     stages.push('mounted')
 
-    // 1. Apply Pop Foundations preset (4 chords: I, V, vi, IV)
+    // 1. Open the settings drawer (gear in header) and apply Pop Foundations preset.
+    await page.getByTestId('open-settings').click()
     await page.getByRole('button', { name: 'Pop Foundations' }).click()
     console.log(`[${name}] applied 'Pop Foundations' preset`)
     await page.getByText(/4 chords selected/i).waitFor({ timeout: 5000 })
     stages.push('preset-applied')
 
-    // 2. WebKit-only: assert Guitar warning shows (CONTEXT exit criterion #4)
+    // 2. WebKit-only: assert Guitar warning shows (drawer is open).
     if (name === 'webkit') {
       await page.getByRole('button', { name: 'Guitar' }).click()
       try {
-        // Plan 05-02: Safari now uses MP3 fallback; positive-framing copy.
         await page.getByText(/MP3 samples on Safari/i).waitFor({ timeout: 3000 })
         webkitGuitarNoteVisible = true
       } catch {
@@ -98,52 +89,62 @@ async function runBrowser(name, launcher) {
       stages.push('webkit-guitar-note-checked')
     }
 
-    // 3. First Play click: triggers lazy sample load.
-    //    Plan 05-02 DP-1 closed the headless stale-wrapper race; the wrapper now
-    //    exposes status via getters so post-await reads are live. A single Play
-    //    click should now suffice.
+    // 3. Close drawer (click backdrop) so the main view's Play button is centered/visible.
+    await page.getByTestId('settings-drawer-backdrop').click({ force: true })
+    await page.waitForTimeout(250) // drawer slide animation
+    stages.push('drawer-closed')
+
+    // 4. Click Play (idle phase). Wait for "Sampler: ready".
     const playBtn = page.getByRole('button', { name: /^play$/i })
     await playBtn.click()
-    console.log(`[${name}] first Play click — awaiting Sampler:ready`)
-    stages.push('play-clicked-1')
+    console.log(`[${name}] Play clicked — awaiting Sampler:ready`)
+    stages.push('play-clicked')
 
-    // 4. Wait for "Sampler: ready" to appear (samples loaded), then a render tick.
     await page.waitForFunction(() => {
       const els = Array.from(document.querySelectorAll('div'))
       const samplerEl = els.find(e => e.textContent?.startsWith('Sampler:'))
       return samplerEl?.textContent?.includes('ready')
     }, { timeout: 60000 })
-    await page.waitForTimeout(500) // let React commit + bindSampler fire
+    await page.waitForTimeout(500)
     stages.push('sampler-ready')
 
-    // 5. Did the first click actually dispatch a round?
-    //    Replay button is visible in any phase !== 'idle' (RoundPlayer.tsx) —
-    //    so its presence proves play() got past the status guard. If it's
-    //    missing, the headless race fired (regression of the DP-1 fix); fall
-    //    back to a second click and flag the regression.
-    const replayVisible = await page.getByRole('button', { name: /^replay$/i }).isVisible().catch(() => false)
-    if (!replayVisible) {
-      requiredFirstClick.push(true)
-      await playBtn.click()
-      console.log(`[${name}] race regression — second Play click required`)
-      stages.push('play-clicked-2')
-    } else {
-      console.log(`[${name}] first click sufficed (round dispatched) — awaiting guessing phase`)
+    // Wait for guessing phase. If Play is still visible after the timeout, the
+    // headless-Chromium race fired — retry once.
+    try {
+      await page.getByTestId('replay-big').waitFor({ state: 'visible', timeout: 5000 })
+    } catch {
+      const playStillVisible = await playBtn.isVisible().catch(() => false)
+      if (playStillVisible) {
+        requiredFirstClick.push(true)
+        await playBtn.click()
+        console.log(`[${name}] second Play click required (race)`)
+        stages.push('play-clicked-2')
+      }
+      await page.getByTestId('replay-big').waitFor({ state: 'visible', timeout: 35000 })
     }
-
-    await page.getByRole('button', { name: /show answer/i }).waitFor({ state: 'visible', timeout: 35000 })
-    console.log(`[${name}] ✓ entered guessing phase`)
+    console.log(`[${name}] ✓ entered guessing phase (yellow Replay visible)`)
     stages.push('guessing-phase')
 
-    // 6. Click Show Answer → state.phase === 'revealed'
-    await page.getByRole('button', { name: /show answer/i }).click()
-    await page.getByRole('button', { name: /^next$/i }).waitFor({ state: 'visible', timeout: 5000 })
+    // 5. Click 4 chord buttons in AnswerGrid — auto-advance will fill all 4 slots.
+    //    The AnswerGrid is the only `grid grid-cols-3` container in the page during
+    //    guessing phase. We could query by data-testid but the grid is fine here.
+    const answerButtons = page.locator('div.grid.grid-cols-3 > button')
+    const count = await answerButtons.count()
+    console.log(`[${name}] AnswerGrid has ${count} chord buttons — clicking 4 to fill slots`)
+    for (let i = 0; i < 4; i++) {
+      await answerButtons.nth(i % count).click()
+      await page.waitForTimeout(60)
+    }
+
+    // 6. Wait for revealed phase: ComparisonPanel + Next link must appear.
+    await page.getByTestId('comparison-panel').waitFor({ state: 'visible', timeout: 5000 })
+    await page.getByRole('button', { name: /next/i }).waitFor({ state: 'visible', timeout: 5000 })
     console.log(`[${name}] ✓ revealed phase reached`)
     stages.push('revealed-phase')
 
-    // 7. Click Next → returns to idle
-    await page.getByRole('button', { name: /^next$/i }).click()
-    await page.getByRole('button', { name: /show answer/i }).waitFor({ state: 'hidden', timeout: 5000 })
+    // 7. Click Next → returns to idle (gear still visible)
+    await page.getByRole('button', { name: /next/i }).click()
+    await page.getByTestId('replay-big').waitFor({ state: 'hidden', timeout: 5000 })
     console.log(`[${name}] ✓ returned to idle phase`)
     stages.push('idle-returned')
 
