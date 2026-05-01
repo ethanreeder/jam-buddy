@@ -1,17 +1,19 @@
-// src/components/ChordTrainer.tsx — Plan 04-04 Task 1.
+// src/components/ChordTrainer.tsx — Phase 06 polish (UX overhaul).
 //
-// The composition root of the trainer mode and the ONLY component in the codebase
-// that imports useTrainer (locked component contract — Pitfall 9). Every sub-panel
-// (ChordSetPanel, RoundControls, RoundPlayer, FeedbackPanel, AnswerGrid, StatsView)
-// is pure-prop / callback; data flows down from useTrainer's surface and user
-// actions flow back up through the callbacks plumbed here.
+// Composition root. ChordTrainer owns:
+//   - useTrainer (the only place this hook is called)
+//   - the local `settingsOpen` state for the slide-in drawer
 //
-// Helpers (toggleChord, unionChords) are file-private — single-call-site, KISS.
+// Main view layout (top to bottom):
+//   - SessionStatsBar + gear icon (top-right, opens drawer)
+//   - "What progression did you hear?" prompt (revealed only)
+//   - RoundPlayer (Play / Replay / Next)
+//   - FeedbackPanel slot row
+//   - AnswerGrid (guessing) OR ComparisonPanel + PostCheckChordStrip (revealed)
 //
-// onResetStats writes empty stats via persistence and reloads the page. CONTEXT.md
-// explicitly authorizes "via persistence" with YAGNI on undo, and a page reload is
-// the simplest path that doesn't extend the Phase 3 useTrainer surface (lock invariant).
+// Drawer (slide-in from right) holds: ChordSetPanel + RoundControls + StatsView.
 
+import { useState } from 'react'
 import { useTrainer } from '../hooks/useTrainer'
 import { ChordSetPanel } from './trainer/ChordSetPanel'
 import { RoundControls } from './trainer/RoundControls'
@@ -19,6 +21,10 @@ import { RoundPlayer } from './trainer/RoundPlayer'
 import { FeedbackPanel } from './trainer/FeedbackPanel'
 import { AnswerGrid } from './trainer/AnswerGrid'
 import { StatsView } from './trainer/StatsView'
+import { SessionStatsBar } from './trainer/SessionStatsBar'
+import { ComparisonPanel } from './trainer/ComparisonPanel'
+import { PostCheckChordStrip } from './trainer/PostCheckChordStrip'
+import { SettingsDrawer } from './trainer/SettingsDrawer'
 import { emptyStatsStore } from '../training/stats'
 import { saveTrainerData } from '../training/persistence'
 import { chordKey, type Chord } from '../training/chordVocab'
@@ -35,10 +41,7 @@ function toggleChord(list: Chord[], target: Chord): Chord[] {
     : [...list, target]
 }
 
-/**
- * Dedupe-union of two chord arrays by chordKey, preserving order: original
- * entries first (in their original order), then any new entries from b.
- */
+/** Dedupe-union of two chord arrays by chordKey, preserving order. */
 function unionChords(a: Chord[], b: Chord[]): Chord[] {
   const seen = new Set(a.map(chordKey))
   const result = [...a]
@@ -56,6 +59,7 @@ function unionChords(a: Chord[], b: Chord[]): Chord[] {
 
 export function ChordTrainer() {
   const trainer = useTrainer()
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const onToggleChord = (chord: Chord) => {
     trainer.setPrefs(p => ({ ...p, enabledChords: toggleChord(p.enabledChords, chord) }))
@@ -74,26 +78,33 @@ export function ChordTrainer() {
   }
 
   const canPlay = trainer.prefs.enabledChords.length >= 2
+  const phase = trainer.state.phase
 
   return (
-    <div className="flex flex-col gap-6 max-w-5xl mx-auto p-8 bg-zinc-900 min-h-screen">
-      <h1 className="text-white font-bold text-2xl">Chord Trainer</h1>
+    <div className="flex flex-col gap-6 max-w-3xl mx-auto p-6 bg-zinc-900 min-h-screen relative">
+      {/* Top bar: title + session stats + gear */}
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="text-white font-bold text-xl">Chord Trainer</h1>
+        <button
+          onClick={() => setSettingsOpen(true)}
+          className="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white"
+          aria-label="Open settings"
+          data-testid="open-settings"
+        >
+          ⚙
+        </button>
+      </header>
 
-      <section className="flex flex-col lg:flex-row gap-6">
-        <div className="flex-1">
-          <ChordSetPanel
-            toggled={trainer.prefs.enabledChords}
-            stats={trainer.stats}
-            onToggleChord={onToggleChord}
-            onApplyPreset={onApplyPreset}
-          />
-        </div>
-        <div className="lg:w-80">
-          <RoundControls value={trainer.prefs} onChange={trainer.setPrefs} />
-        </div>
-      </section>
+      <SessionStatsBar sessionStats={trainer.state.sessionStats} />
 
-      <section className="flex flex-col gap-3">
+      {/* Prompt + slot row */}
+      <section className="flex flex-col items-center gap-4">
+        {phase !== 'idle' && (
+          <p className="text-zinc-300 text-sm uppercase tracking-widest">
+            What progression did you hear?
+          </p>
+        )}
+
         <RoundPlayer
           state={trainer.state}
           sampler={trainer.samplerStatus}
@@ -102,6 +113,7 @@ export function ChordTrainer() {
           onReplay={trainer.replay}
           onNext={trainer.next}
         />
+
         <FeedbackPanel
           state={trainer.state}
           playback={trainer.playback}
@@ -109,19 +121,41 @@ export function ChordTrainer() {
         />
       </section>
 
-      <section>
-        <AnswerGrid
-          toggled={trainer.prefs.enabledChords}
-          state={trainer.state}
-          onGuess={trainer.guess}
-          onReplay={trainer.replay}
-          onNext={trainer.next}
-        />
+      {/* Guessing → AnswerGrid; Revealed → Comparison + Strip */}
+      <section className="flex flex-col gap-4 items-center">
+        {phase === 'guessing' && (
+          <AnswerGrid
+            toggled={trainer.prefs.enabledChords}
+            state={trainer.state}
+            onGuess={trainer.guess}
+            onReplay={trainer.replay}
+            onNext={trainer.next}
+          />
+        )}
+        {phase === 'revealed' && (
+          <>
+            <ComparisonPanel state={trainer.state} />
+            <PostCheckChordStrip
+              toggled={trainer.prefs.enabledChords}
+              roundKey={trainer.state.round?.key ?? trainer.prefs.fixedKey}
+              instrument={trainer.prefs.instrument}
+              onPlayChord={trainer.playSingleChord}
+            />
+          </>
+        )}
       </section>
 
-      <section>
+      {/* Settings drawer holds chord matrix + round controls + stats */}
+      <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)}>
+        <ChordSetPanel
+          toggled={trainer.prefs.enabledChords}
+          stats={trainer.stats}
+          onToggleChord={onToggleChord}
+          onApplyPreset={onApplyPreset}
+        />
+        <RoundControls value={trainer.prefs} onChange={trainer.setPrefs} />
         <StatsView stats={trainer.stats} onReset={onResetStats} />
-      </section>
+      </SettingsDrawer>
     </div>
   )
 }

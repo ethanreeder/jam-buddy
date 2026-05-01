@@ -42,20 +42,34 @@ describe('ChordTrainer', () => {
     vi.mocked(useTrainer).mockReturnValue(makeMockTrainer())
   })
 
-  it('Test 1: composes all 6 sub-panels (renders anchors from each)', () => {
+  it('Test 1: main view exposes RoundPlayer + SessionStatsBar + gear icon', () => {
     render(<ChordTrainer />)
-    // RoundPlayer
     expect(screen.getByRole('button', { name: /^play$/i })).toBeInTheDocument()
-    // ChordSetPanel — counter text "X chords selected"
+    expect(screen.getByTestId('stat-correct')).toBeInTheDocument()
+    expect(screen.getByTestId('stat-total')).toBeInTheDocument()
+    expect(screen.getByTestId('stat-accuracy')).toBeInTheDocument()
+    expect(screen.getByTestId('open-settings')).toBeInTheDocument()
+  })
+
+  it('Test 1b: drawer (when opened) exposes ChordSetPanel + RoundControls + StatsView', async () => {
+    const user = userEvent.setup()
+    render(<ChordTrainer />)
+    await user.click(screen.getByTestId('open-settings'))
+    // ChordSetPanel — counter text
     expect(screen.getByText(/chords selected/i)).toBeInTheDocument()
-    // RoundControls — 1-3-5-octave segmented option
+    // RoundControls — 1-3-5-octave button
     expect(screen.getByRole('button', { name: /1-3-5-octave/i })).toBeInTheDocument()
-    // StatsView — Reset stats button
+    // StatsView — Reset stats
     expect(screen.getByRole('button', { name: /reset stats/i })).toBeInTheDocument()
-    // AnswerGrid — defaults() has 4 enabledChords; the 4 answer buttons should be present
-    // FeedbackPanel renders the empty placeholder when state.round === null; we only
-    // assert that the trainer overall has substantially more buttons than the bare panels.
-    expect(screen.getAllByRole('button').length).toBeGreaterThan(10)
+  })
+
+  it('clicking the gear opens the settings drawer (panel slides in)', async () => {
+    const user = userEvent.setup()
+    render(<ChordTrainer />)
+    const panel = screen.getByTestId('settings-drawer')
+    expect(panel.className).toMatch(/translate-x-full/)
+    await user.click(screen.getByTestId('open-settings'))
+    expect(panel.className).toMatch(/translate-x-0/)
   })
 
   it('Test 2: clicking Play invokes the mocked play()', async () => {
@@ -84,43 +98,56 @@ describe('ChordTrainer', () => {
     expect(screen.getByRole('button', { name: /^play$/i })).not.toBeDisabled()
   })
 
-  it('Test 4: clicking a not-yet-enabled cell calls setPrefs with an adder', async () => {
+  it('Test 4: clicking a not-yet-enabled root chip calls setPrefs with an adder', async () => {
     const mock = makeMockTrainer()
     vi.mocked(useTrainer).mockReturnValue(mock)
     render(<ChordTrainer />)
     const user = userEvent.setup()
-    // (ii, min) is NOT in defaults().prefs.enabledChords (defaults: I, IV, V, vi)
-    await user.click(screen.getByTestId('cell-ii-min'))
+    await user.click(screen.getByTestId('open-settings'))
+    // (ii, min, root) is NOT in defaults().prefs.enabledChords (defaults: I, IV, V, vi)
+    await user.click(screen.getByTestId('chip-ii-min-0'))
     expect(mock.setPrefs).toHaveBeenCalledTimes(1)
     const updater = vi.mocked(mock.setPrefs).mock.calls[0][0]
     const next = updater(mock.prefs)
     expect(next.enabledChords.some(c => chordKey(c) === 'ii:min:0')).toBe(true)
-    // Adder preserves all existing chords
     expect(next.enabledChords.some(c => chordKey(c) === 'I:maj:0')).toBe(true)
   })
 
-  it('Test 5: clicking an already-enabled cell calls setPrefs with a remover', async () => {
+  it('Test 5: clicking an already-enabled root chip calls setPrefs with a remover', async () => {
     const mock = makeMockTrainer()
     vi.mocked(useTrainer).mockReturnValue(mock)
     render(<ChordTrainer />)
     const user = userEvent.setup()
-    // (I, maj) IS in defaults().prefs.enabledChords (chordKey 'I:maj:0')
-    await user.click(screen.getByTestId('cell-I-maj'))
+    await user.click(screen.getByTestId('open-settings'))
+    await user.click(screen.getByTestId('chip-I-maj-0'))
     expect(mock.setPrefs).toHaveBeenCalledTimes(1)
     const updater = vi.mocked(mock.setPrefs).mock.calls[0][0]
     const next = updater(mock.prefs)
     expect(next.enabledChords.some(c => chordKey(c) === 'I:maj:0')).toBe(false)
-    // Remover preserves the others
     expect(next.enabledChords.some(c => chordKey(c) === 'IV:maj:0')).toBe(true)
     expect(next.enabledChords.length).toBe(3)
+  })
+
+  it('clicking an inversion chip toggles the inversion-N chord', async () => {
+    const mock = makeMockTrainer()
+    vi.mocked(useTrainer).mockReturnValue(mock)
+    render(<ChordTrainer />)
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('open-settings'))
+    await user.click(screen.getByTestId('chip-I-maj-1'))
+    expect(mock.setPrefs).toHaveBeenCalledTimes(1)
+    const updater = vi.mocked(mock.setPrefs).mock.calls[0][0]
+    const next = updater(mock.prefs)
+    expect(next.enabledChords.some(c => chordKey(c) === 'I:maj:1')).toBe(true)
   })
 
   it('Test 6: clicking a preset without modifier replaces enabledChords', async () => {
     const mock = makeMockTrainer()
     vi.mocked(useTrainer).mockReturnValue(mock)
     render(<ChordTrainer />)
-    const popFoundations = PRESETS.find(p => p.id === 'pop-foundations')!
     const user = userEvent.setup()
+    await user.click(screen.getByTestId('open-settings'))
+    const popFoundations = PRESETS.find(p => p.id === 'pop-foundations')!
     await user.click(screen.getByRole('button', { name: popFoundations.name }))
     expect(mock.setPrefs).toHaveBeenCalledTimes(1)
     const updater = vi.mocked(mock.setPrefs).mock.calls[0][0]
@@ -128,17 +155,17 @@ describe('ChordTrainer', () => {
     expect(next.enabledChords).toEqual(popFoundations.chords)
   })
 
-  it('Test 7: shift-clicking a preset stacks (deduped union) onto enabledChords', () => {
+  it('Test 7: shift-clicking a preset stacks (deduped union) onto enabledChords', async () => {
     const mock = makeMockTrainer()
     vi.mocked(useTrainer).mockReturnValue(mock)
     render(<ChordTrainer />)
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('open-settings'))
     const popCore = PRESETS.find(p => p.id === 'pop-core')!
     fireEvent.click(screen.getByRole('button', { name: popCore.name }), { shiftKey: true })
     expect(mock.setPrefs).toHaveBeenCalledTimes(1)
     const updater = vi.mocked(mock.setPrefs).mock.calls[0][0]
     const next = updater(mock.prefs)
-    // defaults() has I, IV, V, vi. pop-core re-asserts I, V, vi, IV and adds ii, iii.
-    // Union: original I, IV, V, vi + new ii, iii = 6 entries, deduped.
     const keys = new Set(next.enabledChords.map(chordKey))
     expect(keys.has('I:maj:0')).toBe(true)
     expect(keys.has('IV:maj:0')).toBe(true)
