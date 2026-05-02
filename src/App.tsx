@@ -17,7 +17,7 @@ function renderMode(mode: Mode) {
 }
 
 export default function App() {
-  const [mode, setMode] = useState<Mode>('chord-player')
+  const [mode, setMode] = useState<Mode>('chord-trainer')
 
   return (
     <div className="flex h-screen bg-zinc-950 overflow-hidden">

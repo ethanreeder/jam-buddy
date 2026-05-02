@@ -26,14 +26,16 @@ vi.mock('./components/ChordTrainer', () => ({
 import App from './App'
 
 describe('App', () => {
-  it('renders ChordPlayer by default (regression — initial mode unchanged)', () => {
+  it('renders ChordTrainer by default (Plan 06-2 Item 2 — initial mode = chord-trainer)', () => {
     render(<App />)
-    expect(screen.getByRole('heading', { name: /Chord Player Mock/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Chord Trainer/i })).toBeInTheDocument()
   })
 
-  it('clicking "Chord Trainer" routes to <ChordTrainer />', async () => {
+  it('clicking "Chord Trainer" routes to <ChordTrainer /> (regression)', async () => {
     const user = userEvent.setup()
     render(<App />)
+    // Start by leaving default mode then re-clicking Chord Trainer to confirm wiring
+    await user.click(screen.getByRole('button', { name: /Metronome/i }))
     await user.click(screen.getByRole('button', { name: /Chord Trainer/i }))
     expect(screen.getByRole('heading', { name: /Chord Trainer/i })).toBeInTheDocument()
   })
