@@ -362,3 +362,145 @@ npm run deploy     # production
 ```
 Branch-based previews are automatic once GitHub is connected via the
 Vercel dashboard.
+
+## Phase 6.3 patch — Chord Player audio unification (Sampler swap)
+
+User-facing change: clicking Play in Chord Player now produces real
+piano (Salamander) or guitar (tonejs guitar acoustic OGG / WebKit MP3
+fallback) samples — the same instruments the Chord Trainer plays. Synth
+triangle waves are gone from this surface.
+
+Delivered in 5 atomic commits.
+
+### 6.3-1 — Rewrite useAudioEngine.ts: PolySynth → Tone.Sampler
+
+Full rewrite of `src/hooks/useAudioEngine.ts` to mirror
+`useSamplerEngine.ts`. The public hook shape extends but stays
+backwards-compatible at the call site:
+
+- `start(params)` gained a required `instrument: Instrument` field.
+- New: `loadInstrument(instrument)` for eager preload.
+- New: `status`, `error`, `currentInstrument` getters (parity with the
+  trainer engine — read-through to the underlying `AudioEngineCore` so
+  consumers always see live values).
+- `setVolume(v)` now drives `sampler.volume.value` via `Tone.gainToDb`.
+- `setTempo(bpm)` unchanged.
+- `stop()` releases sampler voices in addition to halting transport.
+
+Architecture: `AudioEngineCore` class owns all orchestration so unit
+tests run without React; the React hook is a thin wrapper over a `useRef`
+core instance. Section flattening — turning the
+sections/repeats/barCounts model into `Tone.Part` events — was lifted into
+a pure `buildPartEventsFromSections(sections)` helper for direct testing.
+
+Pitfalls honored (mirrors trainer engine):
+
+- **Pitfall 2 — mid-load instrument switch.** Generation counter aborts
+  stale onloads; the stale Promise never resolves (callers must not await
+  it after starting a new load).
+- **Pitfall 3 — replay pop.** `releaseAll()` + 50 ms gap only on
+  re-entry while already playing (first start has no gap).
+- **Pitfall 4 — UI sync.** `onChordChange` routes through
+  `Tone.getDraw().schedule(...)` so React state updates land in the
+  animation frame closest to audio time.
+- **AUDIO-03 — iOS gesture chain.** `await Tone.start()` runs inside
+  the React adapter's `start()`, satisfying the AudioContext
+  user-gesture resume requirement.
+
+`getChordNotes` and `parseProgression` are imported from
+`src/utils/nashville.ts` unchanged — the locked-files invariant holds.
+
+### 6.3-2 — `instrument` field on PatternState with migration
+
+`PatternState` gains a required `instrument: Instrument` field
+(`'piano' | 'guitar'`). Pre-6.3 saved-pattern blobs in localStorage lack
+the field; a new pure `migratePattern(raw): SavedPattern` helper in
+`usePatterns.ts` defaults to `'piano'` on load and coerces unknown
+instrument values (`'kazoo'`, etc.) to `'piano'` too — no silent crash,
+no upgrade flag, just one-shot read-time normalization. ChordPlayer
+wires the new state through auto-save / restore / new-pattern /
+load-pattern paths.
+
+Versioning approach: kept simple. The Chord Trainer's persistence layer
+runs an explicit version number; Chord Player's `usePatterns` was
+unversioned, so adding one solely for this delta would have been
+overkill. Read-time defaulting is sufficient because the field is purely
+additive.
+
+### 6.3-3 — UI: Piano/Guitar toggle in the controls panel
+
+Added a Piano/Guitar segmented toggle to ChordPlayer's controls panel
+(sits above Chord Type, matches the trainer's RoundControls instrument
+toggle styling). Toggling instrument eagerly invokes `loadInstrument()`
+so the next Play has zero load lag — the trainer does the same.
+
+### 6.3-4 — Loading + error UX on the floating transport
+
+- Play button is disabled while `audio.status === 'loading'` (with a
+  "Loading {instrument}…" hint underneath the button).
+- `audio.error` (engine error message) renders verbatim below the Play
+  button when `status === 'error'`.
+- Spacebar shortcut funnels through `handlePlay`, which early-returns
+  during loading.
+- `handlePlay` wraps `start()` in try/catch so a mid-play sample-load
+  failure rolls `isPlaying` back to `false` — the user can re-arm with
+  the other instrument once they see the error.
+
+### 6.3-5 — This SUMMARY rollup (commit only — no code).
+
+### Files changed (6.3)
+
+**Modified:**
+- `src/hooks/useAudioEngine.ts` (full rewrite — Sampler-based)
+- `src/types/index.ts` (added `Instrument` type, `instrument` field on `PatternState`)
+- `src/hooks/usePatterns.ts` (new `migratePattern` helper, read-time migration in `readPatterns`)
+- `src/components/ChordPlayer.tsx` (instrument state, toggle UI, loading/error UX, eager preload)
+
+**Created:**
+- `src/hooks/useAudioEngine.test.ts` (+31 tests — module load, lazy init, status FSM, generation counter, start() wiring, replay-pop mitigation, stop/setVolume/setTempo/dispose; covers `buildPartEventsFromSections` directly)
+- `src/hooks/usePatterns.test.ts` (+8 tests — `migratePattern` legacy default, instrument preservation, unknown-value coercion, missing-state error, etc.)
+- `src/components/ChordPlayer.test.tsx` (+14 tests — toggle render/click, eager preload, instrument-passes-to-start, persistence round-trip, legacy-blob restore-as-piano, loading/error UX, start()-rejection rollback)
+
+**Locked-files invariant intact (zero diff across all 5 commits):**
+- `src/utils/nashville.ts`
+- `src/hooks/useSamplerEngine.ts`
+- `src/hooks/useTrainer.ts`
+- `src/hooks/useTrainerState.ts`
+- `src/training/*` (all pure-domain modules)
+- `src/components/Metronome.tsx`
+- `src/components/ScaleExplorer.tsx`
+
+### Deferred follow-ups (NOT implemented here — intentionally)
+
+- **Metronome (`useMetronome.ts`)** still uses 8 synthesized percussion
+  sounds (click / woodblock / kickdrum / bassdrum / clap / hihat /
+  cowbell / rimshot) built on `Tone.Synth`, `Tone.MembraneSynth`,
+  `Tone.NoiseSynth`, and `Tone.MetalSynth`. The trainer's sample library
+  doesn't include percussion, so "use the same samples" doesn't directly
+  apply. Migrating would require sourcing a free, redistributable
+  percussion sample pack (drums + click) and is a separate task.
+- **ScaleExplorer** is a stub component with no audio — nothing to
+  migrate yet.
+
+### Verification (6.3)
+
+- `npm test` → **645 passed** (was 592 pre-6.3; +53 new tests).
+- `npm run build` → exits **0**, `dist/` produced.
+- `node scripts/trainer-smoke.mjs` → both Chromium and WebKit pass with
+  **0 console errors**, all stages green
+  (`navigated → mounted → preset-applied → … → idle-returned → screenshot`).
+- `npm run test:e2e` → all 14 steps green on Chromium against the
+  production app at `http://localhost:5173/`.
+- **Real-browser Playwright smoke of Chord Player** (Chromium, headless):
+  piano loads → Play enabled, toggling guitar shows loading hint +
+  disables Play, guitar loads → Play enabled, both instruments play
+  with **0 console errors**. WebKit fallback path verified by the
+  trainer-smoke webkit run (same `pickInstrumentManifest` + MP3 manifest).
+
+### 6.3 commits
+
+1. `refactor(06-3): useAudioEngine swap PolySynth → Sampler with instrument param` (`f088541`)
+2. `feat(06-3): add instrument field to PatternState with migration` (`8019953`)
+3. `feat(06-3): ChordPlayer instrument toggle (piano default, guitar option)` (`0a8ddad`)
+4. `fix(06-3): ChordPlayer disables Play while sampler loads + surfaces errors` (`211e8fa`)
+5. (this commit) — 6.3 SUMMARY rollup
