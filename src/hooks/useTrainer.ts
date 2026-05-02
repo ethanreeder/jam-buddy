@@ -148,43 +148,36 @@ export class TrainerCore {
   }
 
   /**
-   * Start a new round.
+   * Cancel any in-flight playback synchronously.
    *
-   * Sequence:
-   *   1. await Tone.start() (consumer-side AUDIO-03 gesture chain)
-   *   2. Lazy-load sampler if status==='idle'
-   *   3. Build RoundConfig from prefs; query weakChords(this.stats) at play time
-   *   4. generateRound; dispatch PLAY
-   *   5. Voice each chord for current instrument
-   *   6. Tonic preview if prefs.tonicMode !== 'off'
-   *   7. await sampler.playProgression
-   *   8. Schedule AUDIO_FINISHED via Tone.getTransport().scheduleOnce
+   * Stops the Tone Transport, clears scheduled events, releases all sampler
+   * voices, and resets local playback state. Called at the top of replay()
+   * and next() so a click on Replay/Next while audio is firing kills the
+   * current playback instead of stacking another voicing on top.
+   *
+   * NOTE: this also drops any AUDIO_FINISHED that scheduleOnce had pending.
+   * That's fine: replay() dispatches REPLAY_RESET which itself transitions
+   * back to 'playing' (and schedules a new AUDIO_FINISHED), and next()
+   * dispatches NEXT which resets to 'idle'.
    */
-  async play(): Promise<void> {
-    await Tone.start()
+  private stopPlayback(): void {
+    Tone.getTransport().stop()
+    Tone.getTransport().cancel()
+    this.sampler.releaseAll()
+    this.playback = { isPlaying: false, currentChordIndex: null }
+  }
 
-    if (this.state.phase !== 'idle') return
-
-    if (this.sampler.status === 'idle') {
-      await this.sampler.loadInstrument(this.prefs.instrument)
-    }
-    if (this.sampler.status !== 'ready') return
-
-    const cfg: RoundConfig = {
-      toggledChords: this.prefs.enabledChords,
-      length: this.prefs.length,
-      keyMode: this.prefs.keyMode,
-      fixedKey: this.prefs.fixedKey,
-      adaptiveWeighting: this.prefs.adaptiveWeighting,
-      allowRepeats: true,
-      startOnTonic: this.prefs.startOnTonic,
-    }
-    const weak = weakChords(this.stats)
-    const round = generateRound(cfg, weak)
-
-    this.dispatch({ type: 'PLAY', round })
-    this.playback = { isPlaying: true, currentChordIndex: null }
-    this.onChange()
+  /**
+   * Voice the current round, fire optional tonic preview, schedule progression
+   * + AUDIO_FINISHED. Shared between play() and replay().
+   *
+   * Precondition: this.state.round !== null and sampler.status === 'ready'.
+   * The caller is responsible for putting the FSM in the 'playing' phase
+   * (via PLAY or REPLAY_RESET) before invoking this.
+   */
+  private async playRound(): Promise<void> {
+    const round = this.state.round
+    if (round === null) return
 
     const voiced = round.chords.map(chord => ({
       notes: voiceChord(chord, round.key, this.prefs.instrument, BASE_OCTAVE),
@@ -217,22 +210,63 @@ export class TrainerCore {
   }
 
   /**
-   * Re-fire the current round's progression. FSM untouched.
+   * Start a new round.
+   *
+   * Sequence:
+   *   1. await Tone.start() (consumer-side AUDIO-03 gesture chain)
+   *   2. Lazy-load sampler if status==='idle'
+   *   3. Build RoundConfig from prefs; query weakChords(this.stats) at play time
+   *   4. generateRound; dispatch PLAY
+   *   5. Delegate to playRound() for voicing + preview + scheduling
+   */
+  async play(): Promise<void> {
+    await Tone.start()
+
+    if (this.state.phase !== 'idle') return
+
+    if (this.sampler.status === 'idle') {
+      await this.sampler.loadInstrument(this.prefs.instrument)
+    }
+    if (this.sampler.status !== 'ready') return
+
+    const cfg: RoundConfig = {
+      toggledChords: this.prefs.enabledChords,
+      length: this.prefs.length,
+      keyMode: this.prefs.keyMode,
+      fixedKey: this.prefs.fixedKey,
+      adaptiveWeighting: this.prefs.adaptiveWeighting,
+      allowRepeats: true,
+      startOnTonic: this.prefs.startOnTonic,
+    }
+    const weak = weakChords(this.stats)
+    const round = generateRound(cfg, weak)
+
+    this.dispatch({ type: 'PLAY', round })
+    this.playback = { isPlaying: true, currentChordIndex: null }
+    this.onChange()
+
+    await this.playRound()
+  }
+
+  /**
+   * Re-fire the current round's progression AND clear the user's slot guesses.
+   *
+   * Cancels any in-flight playback first (stopPlayback) so clicking Replay
+   * mid-progression doesn't stack a second voicing on top. Then dispatches
+   * REPLAY_RESET to clear slots and put the FSM back in 'playing' so the
+   * user can re-guess from scratch.
    */
   async replay(): Promise<void> {
+    this.stopPlayback()
     await Tone.start()
     if (this.state.phase === 'idle' || this.state.round === null) return
     if (this.sampler.status !== 'ready') return
 
-    const round = this.state.round
-    const voiced = round.chords.map(chord => ({
-      notes: voiceChord(chord, round.key, this.prefs.instrument, BASE_OCTAVE),
-      bars: 1,
-    }))
-    await this.sampler.playProgression(voiced, this.prefs.tempo, idx => {
-      this.playback = { isPlaying: true, currentChordIndex: idx }
-      this.onChange()
-    })
+    this.dispatch({ type: 'REPLAY_RESET' })
+    this.playback = { isPlaying: true, currentChordIndex: null }
+    this.onChange()
+
+    await this.playRound()
   }
 
   /**
@@ -260,17 +294,29 @@ export class TrainerCore {
   }
 
   /**
-   * Commit the round's stats and clear back to idle.
+   * Cancel any in-flight playback, optionally commit the round's stats, then
+   * clear back to idle.
    *
-   * Strict ordering: per-slot recordOutcome → storage.save → dispatch NEXT.
+   * Stats commit policy: only when phase === 'revealed' (i.e. the user
+   * actually finished guessing the round). If they bail mid-round via Next
+   * during 'playing' or 'guessing', we skip the recordOutcome calls — half-
+   * filled slots aren't honest signal for the per-chord stats store. The FSM
+   * still resets to idle either way (so they can start a new round).
    *
-   * Rules:
+   * sessionStats are unaffected here — they're updated only inside the
+   * reducer's GUESS path when a round completes naturally.
+   *
+   * Strict ordering when committing: per-slot recordOutcome → storage.save
+   * → dispatch NEXT.
+   *
+   * Per-slot rules (revealed only):
    *   - userGuess matches actual chord → recordOutcome(true)
    *   - userGuess set but wrong       → recordOutcome(false)
    *   - userGuess null (defensive)    → recordOutcome(false)
    */
   next(): void {
-    if (this.state.round !== null) {
+    this.stopPlayback()
+    if (this.state.phase === 'revealed' && this.state.round !== null) {
       const round = this.state.round
       this.state.slots.forEach((slot, i) => {
         const target = round.chords[i]

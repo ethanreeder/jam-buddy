@@ -379,10 +379,24 @@ describe('tonic preview', () => {
 })
 
 describe('replay', () => {
-  it('cannot run from idle', async () => {
+  it('cannot run from idle (no playProgression)', async () => {
     const { core } = makeCore()
     await core.replay()
     expect(mockSampler.playProgression).not.toHaveBeenCalled()
+  })
+
+  it('still cancels in-flight Transport even when called from idle (stopPlayback runs first)', async () => {
+    const { core } = makeCore()
+    const transport = (await import('tone')).getTransport()
+    const stopMock = transport.stop as ReturnType<typeof vi.fn>
+    const cancelMock = transport.cancel as ReturnType<typeof vi.fn>
+    stopMock.mockClear()
+    cancelMock.mockClear()
+    mockSampler.releaseAll.mockClear()
+    await core.replay()
+    expect(stopMock).toHaveBeenCalledTimes(1)
+    expect(cancelMock).toHaveBeenCalledTimes(1)
+    expect(mockSampler.releaseAll).toHaveBeenCalledTimes(1)
   })
 
   it('from non-idle: calls sampler.playProgression with current round.chords', async () => {
@@ -396,13 +410,76 @@ describe('replay', () => {
     expect(args[1]).toBe(core.prefs.tempo)
   })
 
-  it('FSM is unchanged across replay (state reference identity preserved)', async () => {
+  it('from playing: REPLAY_RESET clears slot guesses and keeps phase=playing; round preserved', async () => {
+    const { core } = makeCore()
+    const round = { key: 'C', chords: [I_MAJ, V_MAJ, IV_MAJ] }
+    core.dispatch({ type: 'PLAY', round })
+    core.dispatch({ type: 'AUDIO_FINISHED' })
+    core.dispatch({ type: 'GUESS', chord: I_MAJ }) // slot 0 filled
+    expect(core.state.slots[0].userGuess).toEqual(I_MAJ)
+    expect(core.state.phase).toBe('guessing')
+
+    await core.replay()
+    expect(core.state.phase).toBe('playing')
+    expect(core.state.currentSlot).toBe(0)
+    expect(core.state.slots.every(s => s.userGuess === null)).toBe(true)
+    expect(core.state.round).toEqual(round)
+  })
+
+  it('from revealed: REPLAY_RESET clears all slots, phase back to playing, round preserved, sessionStats preserved', async () => {
+    const { core } = makeCore()
+    const round = { key: 'C', chords: [I_MAJ, V_MAJ] }
+    core.dispatch({ type: 'PLAY', round })
+    core.dispatch({ type: 'AUDIO_FINISHED' })
+    core.dispatch({ type: 'GUESS', chord: I_MAJ }) // correct
+    core.dispatch({ type: 'GUESS', chord: V_MAJ }) // correct → revealed
+    expect(core.state.phase).toBe('revealed')
+    const statsBefore = core.state.sessionStats
+
+    await core.replay()
+    expect(core.state.phase).toBe('playing')
+    expect(core.state.slots.every(s => s.userGuess === null)).toBe(true)
+    expect(core.state.round).toEqual(round)
+    expect(core.state.sessionStats).toBe(statsBefore)
+  })
+
+  it('cancels in-flight playback before scheduling new audio (cancel-on-click)', async () => {
     const { core } = makeCore()
     await core.play()
-    fireScheduledAudioFinished()
-    const before = core.state
+    expect(core.state.phase).toBe('playing')
+
+    const transport = (await import('tone')).getTransport()
+    const stopMock = transport.stop as ReturnType<typeof vi.fn>
+    const cancelMock = transport.cancel as ReturnType<typeof vi.fn>
+    stopMock.mockClear()
+    cancelMock.mockClear()
+    mockSampler.releaseAll.mockClear()
+    mockSampler.playProgression.mockClear()
+
     await core.replay()
-    expect(core.state).toBe(before)
+
+    // stopPlayback() ran (transport stop + cancel + releaseAll)
+    expect(stopMock).toHaveBeenCalledTimes(1)
+    expect(cancelMock).toHaveBeenCalledTimes(1)
+    expect(mockSampler.releaseAll).toHaveBeenCalledTimes(1)
+    // And a fresh progression was scheduled
+    expect(mockSampler.playProgression).toHaveBeenCalledTimes(1)
+  })
+
+  it('schedules a new AUDIO_FINISHED after replay; firing it transitions phase=playing → guessing', async () => {
+    const { core } = makeCore()
+    await core.play()
+    fireScheduledAudioFinished() // play → guessing
+    expect(core.state.phase).toBe('guessing')
+    capturedScheduleOnceFns.length = 0
+    capturedDrawScheduleFns.length = 0
+
+    await core.replay()
+    expect(core.state.phase).toBe('playing')
+    expect(capturedScheduleOnceFns.length).toBe(1)
+
+    fireScheduledAudioFinished()
+    expect(core.state.phase).toBe('guessing')
   })
 })
 
@@ -510,6 +587,83 @@ describe('next() commits stats', () => {
     core.next()
     expect(recordOutcomeSpy).not.toHaveBeenCalled()
     expect(storage.save).not.toHaveBeenCalled()
+    recordOutcomeSpy.mockRestore()
+  })
+
+  it('next() during playing: stops playback, dispatches NEXT, does NOT commit stats', async () => {
+    const storage = stubStorage()
+    const { core } = makeCore({ storage })
+    await core.play()
+    expect(core.state.phase).toBe('playing')
+
+    const transport = (await import('tone')).getTransport()
+    const stopMock = transport.stop as ReturnType<typeof vi.fn>
+    const cancelMock = transport.cancel as ReturnType<typeof vi.fn>
+    stopMock.mockClear()
+    cancelMock.mockClear()
+    mockSampler.releaseAll.mockClear()
+
+    const recordOutcomeSpy = vi.spyOn(statsModule, 'recordOutcome')
+    storage.save.mockClear()
+    core.next()
+
+    expect(stopMock).toHaveBeenCalledTimes(1)
+    expect(cancelMock).toHaveBeenCalledTimes(1)
+    expect(mockSampler.releaseAll).toHaveBeenCalledTimes(1)
+    expect(recordOutcomeSpy).not.toHaveBeenCalled()
+    expect(storage.save).not.toHaveBeenCalled()
+    expect(core.state.phase).toBe('idle')
+    recordOutcomeSpy.mockRestore()
+  })
+
+  it('next() during guessing (mid-round bail): stops playback, dispatches NEXT, does NOT commit stats', () => {
+    const storage = stubStorage()
+    const { core } = makeCore({ storage })
+    const round = { key: 'C', chords: [I_MAJ, V_MAJ, IV_MAJ] }
+    core.dispatch({ type: 'PLAY', round })
+    core.dispatch({ type: 'AUDIO_FINISHED' })
+    core.dispatch({ type: 'GUESS', chord: I_MAJ }) // slot 0 filled, still guessing
+    expect(core.state.phase).toBe('guessing')
+
+    const recordOutcomeSpy = vi.spyOn(statsModule, 'recordOutcome')
+    storage.save.mockClear()
+    mockSampler.releaseAll.mockClear()
+    core.next()
+
+    expect(mockSampler.releaseAll).toHaveBeenCalledTimes(1)
+    expect(recordOutcomeSpy).not.toHaveBeenCalled()
+    expect(storage.save).not.toHaveBeenCalled()
+    expect(core.state.phase).toBe('idle')
+    recordOutcomeSpy.mockRestore()
+  })
+
+  it('next() during revealed: stops playback AND commits per-slot stats (existing behavior)', async () => {
+    const initial = defaults()
+    initial.prefs.enabledChords = [I_MAJ, V_MAJ]
+    initial.prefs.length = 2
+    const storage = stubStorage(initial)
+    const { core } = makeCore({ storage })
+
+    const round = { key: 'C', chords: [I_MAJ, V_MAJ] }
+    core.dispatch({ type: 'PLAY', round })
+    core.dispatch({ type: 'AUDIO_FINISHED' })
+    core.dispatch({ type: 'GUESS', chord: I_MAJ })
+    core.dispatch({ type: 'GUESS', chord: V_MAJ })
+    expect(core.state.phase).toBe('revealed')
+
+    const transport = (await import('tone')).getTransport()
+    const stopMock = transport.stop as ReturnType<typeof vi.fn>
+    stopMock.mockClear()
+    mockSampler.releaseAll.mockClear()
+
+    const recordOutcomeSpy = vi.spyOn(statsModule, 'recordOutcome')
+    storage.save.mockClear()
+    core.next()
+
+    expect(stopMock).toHaveBeenCalledTimes(1)
+    expect(mockSampler.releaseAll).toHaveBeenCalledTimes(1)
+    expect(recordOutcomeSpy).toHaveBeenCalledTimes(2)
+    expect(storage.save).toHaveBeenCalledTimes(1)
     recordOutcomeSpy.mockRestore()
   })
 })
