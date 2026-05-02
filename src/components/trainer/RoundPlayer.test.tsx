@@ -109,17 +109,51 @@ describe('RoundPlayer', () => {
     }
   })
 
-  it('Next visible only when state.phase === "revealed"; click calls onNext', async () => {
+  it('Next hidden in idle, visible in playing/guessing/revealed; click calls onNext', async () => {
     const user = userEvent.setup()
+
+    // idle → no Next
     const { unmount: u1 } = render(<RoundPlayer {...makeProps({ state: makeState('idle') })} />)
     expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument()
     u1()
-    const { unmount: u2 } = render(<RoundPlayer {...makeProps({ state: makeState('guessing') })} />)
-    expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument()
+
+    // playing → Next visible (mid-round bail)
+    const playingProps = makeProps({ state: makeState('playing') })
+    const { unmount: u2 } = render(<RoundPlayer {...playingProps} />)
+    expect(screen.getByRole('button', { name: /next/i })).toBeInTheDocument()
     u2()
-    const props = makeProps({ state: makeState('revealed') })
+
+    // guessing → Next visible (mid-round bail)
+    const guessingProps = makeProps({ state: makeState('guessing') })
+    const { unmount: u3 } = render(<RoundPlayer {...guessingProps} />)
+    expect(screen.getByRole('button', { name: /next/i })).toBeInTheDocument()
+    u3()
+
+    // revealed → Next visible and click wires through
+    const revealedProps = makeProps({ state: makeState('revealed') })
+    render(<RoundPlayer {...revealedProps} />)
+    const nextBtn = screen.getByRole('button', { name: /next/i })
+    await user.click(nextBtn)
+    expect(revealedProps.onNext).toHaveBeenCalledTimes(1)
+  })
+
+  it('Replay is NEVER disabled during "playing" phase (cancel-on-click is the design)', async () => {
+    const user = userEvent.setup()
+    const props = makeProps({ state: makeState('playing') })
+    render(<RoundPlayer {...props} />)
+    const replayBtn = screen.getByRole('button', { name: /^replay$/i })
+    expect(replayBtn).toBeInTheDocument()
+    expect(replayBtn).not.toBeDisabled()
+    await user.click(replayBtn)
+    expect(props.onReplay).toHaveBeenCalledTimes(1)
+  })
+
+  it('Next is NEVER disabled during "playing" phase (cancel-on-click is the design)', async () => {
+    const user = userEvent.setup()
+    const props = makeProps({ state: makeState('playing') })
     render(<RoundPlayer {...props} />)
     const nextBtn = screen.getByRole('button', { name: /next/i })
+    expect(nextBtn).not.toBeDisabled()
     await user.click(nextBtn)
     expect(props.onNext).toHaveBeenCalledTimes(1)
   })

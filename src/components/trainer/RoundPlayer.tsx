@@ -1,12 +1,17 @@
-// src/components/trainer/RoundPlayer.tsx — Phase 06 polish.
+// src/components/trainer/RoundPlayer.tsx — Phase 06 polish + 6.1 patch.
 //
 // Stateless leaf component. Visibility/disabled logic derives PURELY from props.
 //
-// Phase 06 layout:
+// Layout:
 //   - phase idle:     big indigo Play button
-//   - phase playing:  Replay (disabled while audio fires, but visible)
-//   - phase guessing: prominent yellow Replay button (large card)
-//   - phase revealed: smaller Replay + Next link
+//   - phase playing:  small Replay + small Next (both clickable mid-audio —
+//                     they cancel the in-flight Transport via TrainerCore)
+//   - phase guessing: prominent yellow Replay (large card) + small Next
+//   - phase revealed: small Replay + small Next link
+//
+// Replay/Next are NEVER disabled during 'playing'. Clicking them while audio
+// is firing is the supported way to interrupt — TrainerCore's stopPlayback()
+// cancels the Transport synchronously before any new scheduling.
 //
 // Show Answer was removed in phase 06 — tap a slot in FeedbackPanel to A/B
 // preview chords instead.
@@ -65,7 +70,7 @@ export function RoundPlayer({
           Replay
         </button>
       )}
-      {phase === 'revealed' && (
+      {phase !== 'idle' && (
         <button onClick={onNext} className={NEXT_LINK}>
           Next →
         </button>
