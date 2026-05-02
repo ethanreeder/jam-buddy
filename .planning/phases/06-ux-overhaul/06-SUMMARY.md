@@ -121,6 +121,76 @@ shortcut, the Show Answer button, the `revealed-only` slot status, and the
 3. `feat(06)` — SettingsDrawer + inversion-strip ChordSetPanel + restructured trainer (`c487835`)
 4. (this commit) — smoke + integration test updates + summary
 
+## Phase 6.1 patch — playback control bugs
+
+Follow-up patch (3 atomic commits) addressing two interaction bugs surfaced
+during playtest of the phase 6 build:
+
+1. **Cancel-on-click.** Clicking Replay or Next while audio was still firing
+   used to stack a second voicing on top of the in-flight Transport. Now both
+   actions immediately stop the Transport, cancel scheduled events, release
+   sampler voices, and clear local playback state before scheduling anything
+   new. Implemented as a private `TrainerCore.stopPlayback()` helper called at
+   the top of both `replay()` and `next()`.
+
+2. **Replay resets guesses.** Hitting Replay used to be audio-only — the FSM
+   was untouched, so a half-guessed round stayed half-guessed. Now Replay
+   dispatches a new `REPLAY_RESET` action that clears every slot's `userGuess`
+   to `null`, snaps `currentSlot` back to 0, and transitions phase from
+   playing/guessing/revealed back to `playing`. `round` and `sessionStats` are
+   preserved (the round is the same — only the user's attempt is reset).
+   `REPLAY_RESET` is a no-op from idle.
+
+3. **`next()` stats commit gating.** Mid-round bail (`Next` clicked during
+   playing/guessing) used to commit half-filled slots into the per-chord
+   `StatsStore`. Now `next()` only calls `recordOutcome` when
+   `state.phase === 'revealed'` — the only phase where every slot is honestly
+   filled. The FSM still resets to idle either way; the user can always start
+   a new round.
+
+4. **DRY refactor.** The audio-scheduling sequence (voice each chord → optional
+   tonic preview → `playProgression` → schedule `AUDIO_FINISHED` via
+   `scheduleOnce` + `Tone.getDraw().schedule`) was lifted out of `play()` into
+   a private `playRound()` helper. Both `play()` and `replay()` now end with
+   `await this.playRound()`.
+
+5. **UI: Next visible in playing/guessing too.** RoundPlayer used to render
+   Next only in `revealed`. Now it renders in every non-idle phase so the user
+   can abort an in-flight round at any time. Replay stays the same in every
+   phase except the visual treatment (big yellow during guessing, small in
+   playing/revealed). Neither button is ever `disabled` during playing — the
+   intent is that they cancel.
+
+### Files changed (6.1)
+- `src/hooks/useTrainerState.ts` + test — added `REPLAY_RESET` action +
+  reducer case + 5 reducer tests.
+- `src/hooks/useTrainer.ts` + test — added `stopPlayback()` + `playRound()`
+  helpers; rewrote `replay()` and `next()`; +7 tests covering cancel-on-click
+  assertions, REPLAY_RESET wiring, and stats-gating per phase.
+- `src/components/trainer/RoundPlayer.tsx` + test — Next now renders in
+  playing/guessing/revealed; +2 tests asserting both buttons are not-disabled
+  during 'playing'.
+- *(no changes)* `src/hooks/useSamplerEngine.ts` — locked-files invariant
+  intact (byte-identical).
+- *(no changes)* `src/utils/nashville.ts`, `src/hooks/useAudioEngine.ts`,
+  `src/components/ChordPlayer.tsx`, `src/components/Metronome.tsx`,
+  `src/components/ScaleExplorer.tsx` — locked-files invariant intact.
+
+### Verification (6.1)
+- `npm test` → **563 passed** (was 549 pre-6.1; +14 new tests).
+- `npm run build` → exits **0**.
+- `node scripts/trainer-smoke.mjs` → both Chromium and WebKit pass with **0
+  console errors**, all stages green.
+- `npm run test:e2e` → all 14 steps green on Chromium.
+- Cancel-on-click smoke (ad-hoc Playwright run): rapid double Replay click +
+  Next mid-playback during playing phase produced **0 console errors** and no
+  stacked-voicing audible artifacts.
+
+### 6.1 commits
+1. `feat(06-1)` — REPLAY_RESET FSM action + reducer tests (`16813af`)
+2. `fix(06-1)` — cancel-on-click in replay/next + reset slots on replay (`45e081b`)
+3. `feat(06-1)` — show Next during playing/guessing for mid-round bail (`f60f687`)
+
 ## Judgment calls
 
 - **Drawer width:** `w-full` on mobile, `sm:w-[480px]` from `sm:` breakpoint.
