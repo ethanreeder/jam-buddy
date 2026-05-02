@@ -1,0 +1,20 @@
+# Local planning + scratch directories — not needed in deploys
+.planning/
+.superpowers/
+.playwright-mcp/
+.playwright-trace/
+coverage/
+docs/
+
+# Reference images that live at the repo root (not used at runtime)
+ladder-preview.png
+answer-mechanic.png
+
+# Tests + scripts — Vercel builds from source via `npm run build`, so these
+# don't need to be uploaded to Vercel's build cache.
+tests/
+scripts/
+
+# Editor/OS noise (already gitignored, belt-and-braces)
+.DS_Store
+*.log
