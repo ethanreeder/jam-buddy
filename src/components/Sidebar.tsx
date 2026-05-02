@@ -24,7 +24,7 @@ export function Sidebar({ activeMode, onModeChange }: SidebarProps) {
       <div className="p-4 border-b border-zinc-800">
         <div className="flex items-center gap-2">
           <span className="text-xl">🎵</span>
-          <span className="text-white font-bold text-lg">Jam Buddy</span>
+          <span className="text-white font-bold text-lg">Music Buddy</span>
         </div>
       </div>
       <nav className="flex-1 p-2 flex flex-col gap-1">

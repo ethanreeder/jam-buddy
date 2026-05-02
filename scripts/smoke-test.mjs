@@ -1,5 +1,5 @@
 /**
- * Smoke test script for Jam Buddy sampler engine.
+ * Smoke test script for Music Buddy sampler engine.
  * Drives smoke-harness.html via Playwright on Chromium and WebKit.
  *
  * Usage: node scripts/smoke-test.mjs

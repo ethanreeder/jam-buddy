@@ -61,7 +61,7 @@ function SmokeHarness() {
 
   return (
     <div style={{ fontFamily: 'monospace', padding: '20px', background: '#111', color: '#eee', minHeight: '100vh' }}>
-      <h1 style={{ fontSize: '18px', marginBottom: '16px' }}>Jam Buddy — Smoke Harness</h1>
+      <h1 style={{ fontSize: '18px', marginBottom: '16px' }}>Music Buddy — Smoke Harness</h1>
 
       <div style={{ marginBottom: '16px', padding: '8px', background: '#222', borderRadius: '4px' }}>
         <div>Status: <span id="status" style={{ color: engine.status === 'ready' ? '#4f4' : engine.status === 'error' ? '#f44' : '#fa4' }}>{engine.status}</span></div>
