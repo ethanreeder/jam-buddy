@@ -209,3 +209,156 @@ during playtest of the phase 6 build:
   guarded by try/catch so a single bad chord can't blow up the strip.
 - **Inversion `(Root)` / `(1st inv)` etc.** rendered via a small lookup map
   in `ComparisonPanel.tsx`. Kept the component-local since it's UI text.
+
+## Phase 6.2 patch — UX bundle + Vercel scaffolding
+
+Five small/medium user-requested changes, bundled into 5 atomic commits:
+
+### 6.2-1 — Spacebar advances the trainer
+Pressing Space now invokes the right action for the current phase:
+
+- `idle` (and canPlay) → `play()`
+- `revealed` → `next()`
+- `playing` / `guessing` → no-op (avoids surprising the user mid-flow)
+
+Wired through the existing `useKeyboardShortcuts` hook in `ChordTrainer.tsx`,
+so input/textarea/contenteditable focus suppression comes for free. 5 new
+component tests covering all four phases + the canPlay gate.
+
+### 6.2-2 — Default opening mode = Chord Trainer
+`App.tsx`'s initial `useState<Mode>` flipped from `'chord-player'` to
+`'chord-trainer'`. The previous default-mode regression test was updated;
+the click-routes-to-chord-player regression now seeds via Metronome to keep
+the assertion meaningful.
+
+### 6.2-3 — Rebrand Jam Buddy → Music Buddy
+User-visible strings only:
+
+- `Sidebar.tsx` brand label
+- `index.html`, `smoke.html`, `trainer-smoke.html` `<title>`s
+- `smoke-entry.tsx` `<h1>`
+- `package.json` `name` (`jam-buddy-temp` → `music-buddy`) +
+  `package-lock.json` echo
+- `scripts/smoke-test.mjs` header comment
+
+Internal identifiers preserved (changing them would orphan persisted user
+data): `'jam-buddy.trainer'` STORAGE_KEY, `'jam-buddy-patterns'` and
+`'jam-buddy-current-id'` (Chord Player keys), and the `console.warn 'jam-buddy:'`
+prefixes in `persistence.ts`.
+
+### 6.2-4 — Octave base-octave setting + 88-key fit + persistence v2
+The trainer now exposes a "Base octave" control (range 2–6, default 4) that
+controls where the chord root sits. The hardcoded `BASE_OCTAVE = 3` in
+`useTrainer.ts` is gone; every `voiceChord(...)` call reads from
+`prefs.baseOctave`.
+
+**Persistence (v1 → v2):**
+- `TrainerPrefs.baseOctave: number` added; `CURRENT_VERSION = 2`;
+  `DEFAULT_BASE_OCTAVE = 4` exported.
+- `migrateV1toV2(v1Prefs)` stamps `baseOctave: 4` (the user's intent for
+  "middle octave" — NOT the old hardcoded `3`).
+- `parse()` no longer treats v1 as a version mismatch; v1 blobs upgrade
+  silently (no warn, no defaults reset). v2 reads as-is. Unknown versions
+  still return null.
+
+**Voicings:**
+- New `fitToKeyboard(notes)` coerces output into the 88-key range
+  [A0..C8] (MIDI 21..108) by transposing the entire voicing down by
+  12 semitones until `max ≤ 108`. Throws on empty input and on results that
+  fall below A0 (chord span > 88 semitones). Strictly-ascending invariant
+  preserved.
+- `voiceChord()` now wraps both piano and guitar voicings with
+  `fitToKeyboard`. No-op for guitar (E2..A4 already well below C8) and for
+  in-range piano output.
+- `PIANO_RANGE` constant exported (mirrors `GUITAR_RANGE`).
+
+**UI:**
+- `RoundControls` adds a Base octave stepper (− / value / +), buttons
+  disable at the bounds (2 and 6), value persists immediately via the
+  existing `onChange` updater.
+- `PostCheckChordStrip` accepts an optional `baseOctave` prop (defaults
+  to 3 to preserve the existing test's "C3" / "G3" assertions); the live
+  trainer passes `prefs.baseOctave` so the bass-pitch annotation matches
+  actual playback.
+
+**Tests (+24):**
+- `persistence.test.ts`: v1→v2 migration, parse() v1 path, loadTrainerDataWith
+  no-warn for v1, unknown-version still null.
+- `voicings.test.ts`: 8 fitToKeyboard cases (in-range, exactly-at-max,
+  transpose-once, transpose-multiple, intervallic preservation, ascending
+  invariant, throws on empty + below-A0); 3 voiceChord-wraps cases.
+- `useTrainer.test.ts`: assertions reference `core.prefs.baseOctave` instead
+  of the literal 3; new test confirms a custom `baseOctave: 5` flows through.
+- `RoundControls.test.tsx`: 6 stepper tests (renders, +, −, max-disabled,
+  min-disabled, max-no-onChange).
+
+### 6.2-5 — Vercel deploy scaffolding
+Repo is now in "Just Works after `vercel login`" state:
+
+- `vercel.json`: `framework: vite`, `buildCommand: npm run build`,
+  `outputDirectory: dist`.
+- `.vercelignore`: excludes `.planning/`, `.superpowers/`,
+  `.playwright-trace/`, `.playwright-mcp/`, `coverage/`, `docs/`, `tests/`,
+  `scripts/`, root reference PNGs.
+- `package.json`: `npm run deploy` → `vercel --prod`.
+- `README.md`: rewritten from the Vite template boilerplate into a project
+  README with a Deployment section covering first-time setup
+  (`vercel login` + `vercel link`), production deploys (`npm run deploy`),
+  and the branch-based preview workflow (push any non-main branch →
+  Vercel auto-creates `music-buddy-git-<branch>-<owner>.vercel.app`).
+
+No `vercel` CLI commands run from the agent — auth is the user's manual step.
+
+### Files changed (6.2)
+
+**Modified:**
+- `src/App.tsx` + `src/App.test.tsx`
+- `src/components/ChordTrainer.tsx` + `src/components/ChordTrainer.test.tsx`
+- `src/components/Sidebar.tsx`
+- `src/components/trainer/PostCheckChordStrip.tsx`
+- `src/components/trainer/RoundControls.tsx` +
+  `src/components/trainer/RoundControls.test.tsx`
+- `src/hooks/useTrainer.ts` + `src/hooks/useTrainer.test.ts`
+- `src/training/persistence.ts` + `src/training/persistence.test.ts`
+- `src/training/voicings.ts` + `src/training/voicings.test.ts`
+- `src/smoke-entry.tsx`
+- `index.html`, `smoke.html`, `trainer-smoke.html`
+- `package.json`, `package-lock.json`
+- `scripts/smoke-test.mjs`
+- `README.md` (full rewrite)
+
+**Created:**
+- `vercel.json`
+- `.vercelignore`
+
+**Locked-files invariant intact (zero diff across all 5 commits):**
+- `src/utils/nashville.ts`
+- `src/hooks/useAudioEngine.ts`
+- `src/hooks/useSamplerEngine.ts`
+- `src/components/ChordPlayer.tsx`
+- `src/components/Metronome.tsx`
+- `src/components/ScaleExplorer.tsx`
+
+### Verification (6.2)
+- `npm test` → **592 passed** (was 563 pre-6.2; +29 new tests).
+- `npm run build` → exits **0**, `dist/` produced with `index.html`,
+  `smoke.html`, `trainer-smoke.html`, and `assets/`.
+- `node scripts/trainer-smoke.mjs` → both Chromium and WebKit pass with
+  **0 console errors**, all stages green
+  (`navigated → mounted → preset-applied → … → idle-returned → screenshot`).
+
+### 6.2 commits
+1. `feat(06-2): spacebar advances trainer (idle→play, revealed→next)` (`ebf50e5`)
+2. `feat(06-2): default opening mode = Chord Trainer` (`7a6d36a`)
+3. `feat(06-2): rebrand Jam Buddy → Music Buddy` (`c0b65b3`)
+4. `feat(06-2): octave base-octave setting + 88-key fit + persistence v2 migration` (`81acf73`)
+5. `chore(06-2): vercel deploy scaffolding (preview URLs per branch)` (`7e09095`)
+
+### Deployment quickstart
+```bash
+npx vercel login
+npx vercel link    # interactive, picks/creates project name
+npm run deploy     # production
+```
+Branch-based previews are automatic once GitHub is connected via the
+Vercel dashboard.
