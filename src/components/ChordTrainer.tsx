@@ -13,8 +13,9 @@
 //
 // Drawer (slide-in from right) holds: ChordSetPanel + RoundControls + StatsView.
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTrainer } from '../hooks/useTrainer'
+import { useKeyboardShortcuts, type ShortcutMap } from '../hooks/useKeyboardShortcuts'
 import { ChordSetPanel } from './trainer/ChordSetPanel'
 import { RoundControls } from './trainer/RoundControls'
 import { RoundPlayer } from './trainer/RoundPlayer'
@@ -79,6 +80,22 @@ export function ChordTrainer() {
 
   const canPlay = trainer.prefs.enabledChords.length >= 2
   const phase = trainer.state.phase
+
+  // Spacebar advances the trainer:
+  //   idle     → play()
+  //   revealed → next()
+  //   playing/guessing → no-op (don't surprise the user mid-flow)
+  // useKeyboardShortcuts already suppresses when focus is on input/textarea/contenteditable.
+  const spaceShortcuts = useMemo<ShortcutMap>(() => {
+    const m: ShortcutMap = {}
+    if (phase === 'idle' && canPlay) {
+      m[' '] = () => { void trainer.play() }
+    } else if (phase === 'revealed') {
+      m[' '] = () => trainer.next()
+    }
+    return m
+  }, [phase, canPlay, trainer])
+  useKeyboardShortcuts(spaceShortcuts)
 
   return (
     <div className="flex flex-col gap-6 max-w-3xl mx-auto p-6 bg-zinc-900 min-h-screen relative">

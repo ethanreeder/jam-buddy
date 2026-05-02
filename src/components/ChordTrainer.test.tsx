@@ -175,4 +175,60 @@ describe('ChordTrainer', () => {
     expect(keys.has('iii:min:0')).toBe(true)
     expect(next.enabledChords.length).toBe(6)
   })
+
+  // ─── Spacebar shortcut (Plan 06-2 Item 1) ────────────────────────────────────
+  describe('spacebar advances the trainer', () => {
+    function dispatchSpace(): void {
+      const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+      window.dispatchEvent(event)
+    }
+
+    it('idle phase: pressing Space calls play()', () => {
+      const mock = makeMockTrainer({ state: { ...initialTrainerState, phase: 'idle' } })
+      vi.mocked(useTrainer).mockReturnValue(mock)
+      render(<ChordTrainer />)
+      dispatchSpace()
+      expect(mock.play).toHaveBeenCalledTimes(1)
+      expect(mock.next).not.toHaveBeenCalled()
+    })
+
+    it('revealed phase: pressing Space calls next()', () => {
+      const mock = makeMockTrainer({ state: { ...initialTrainerState, phase: 'revealed' } })
+      vi.mocked(useTrainer).mockReturnValue(mock)
+      render(<ChordTrainer />)
+      dispatchSpace()
+      expect(mock.next).toHaveBeenCalledTimes(1)
+      expect(mock.play).not.toHaveBeenCalled()
+    })
+
+    it('playing phase: pressing Space is a no-op', () => {
+      const mock = makeMockTrainer({ state: { ...initialTrainerState, phase: 'playing' } })
+      vi.mocked(useTrainer).mockReturnValue(mock)
+      render(<ChordTrainer />)
+      dispatchSpace()
+      expect(mock.play).not.toHaveBeenCalled()
+      expect(mock.next).not.toHaveBeenCalled()
+    })
+
+    it('guessing phase: pressing Space is a no-op', () => {
+      const mock = makeMockTrainer({ state: { ...initialTrainerState, phase: 'guessing' } })
+      vi.mocked(useTrainer).mockReturnValue(mock)
+      render(<ChordTrainer />)
+      dispatchSpace()
+      expect(mock.play).not.toHaveBeenCalled()
+      expect(mock.next).not.toHaveBeenCalled()
+    })
+
+    it('idle phase but canPlay=false: pressing Space is a no-op', () => {
+      const { prefs } = defaults()
+      const mock = makeMockTrainer({
+        state: { ...initialTrainerState, phase: 'idle' },
+        prefs: { ...prefs, enabledChords: [prefs.enabledChords[0]] },
+      })
+      vi.mocked(useTrainer).mockReturnValue(mock)
+      render(<ChordTrainer />)
+      dispatchSpace()
+      expect(mock.play).not.toHaveBeenCalled()
+    })
+  })
 })
