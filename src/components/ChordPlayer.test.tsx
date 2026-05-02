@@ -145,7 +145,7 @@ describe('Persistence: instrument round-trips through localStorage', () => {
     expect(stored[0].state.instrument).toBe('guitar')
   })
 
-  it('legacy pattern without instrument loads as piano on restore', async () => {
+  it('legacy pattern without instrument loads as piano on restore', () => {
     // Seed localStorage with a pre-instrument blob.
     const legacyId = 'legacy-1'
     localStorage.setItem('jam-buddy-current-id', legacyId)
@@ -170,5 +170,57 @@ describe('Persistence: instrument round-trips through localStorage', () => {
     const group = screen.getByRole('group', { name: /instrument/i })
     const pianoBtn = within(group).getByRole('button', { name: 'Piano' })
     expect(pianoBtn.className).toContain('bg-indigo-600')
+  })
+})
+
+describe('Loading + error UX', () => {
+  it('disables Play and shows a loading hint when status is "loading"', () => {
+    audioState.status = 'loading'
+    render(<ChordPlayer />)
+    const playBtn = screen.getByTestId('play-button') as HTMLButtonElement
+    expect(playBtn.disabled).toBe(true)
+    expect(screen.getByTestId('audio-loading')).toHaveTextContent(/loading piano/i)
+  })
+
+  it('Play title swaps to "Loading samples…" while loading', () => {
+    audioState.status = 'loading'
+    render(<ChordPlayer />)
+    const playBtn = screen.getByTestId('play-button')
+    expect(playBtn.getAttribute('title')).toMatch(/loading samples/i)
+  })
+
+  it('does NOT call start() when Play is clicked during loading', async () => {
+    audioState.status = 'loading'
+    const user = userEvent.setup()
+    render(<ChordPlayer />)
+    // The button is disabled — userEvent respects disabled. Click anyway via fireEvent fallback.
+    const playBtn = screen.getByTestId('play-button')
+    await user.click(playBtn)
+    expect(audioState.start).not.toHaveBeenCalled()
+  })
+
+  it('renders the engine error message verbatim', () => {
+    audioState.status = 'error'
+    audioState.error = 'CDN 404: guitar samples unreachable'
+    render(<ChordPlayer />)
+    const errorEl = screen.getByTestId('audio-error')
+    expect(errorEl).toHaveTextContent('CDN 404: guitar samples unreachable')
+  })
+
+  it('does not render the error block when error is null', () => {
+    audioState.status = 'idle'
+    audioState.error = null
+    render(<ChordPlayer />)
+    expect(screen.queryByTestId('audio-error')).toBeNull()
+  })
+
+  it('rolls isPlaying back to false when start() rejects', async () => {
+    audioState.start.mockRejectedValueOnce(new Error('load died'))
+    const user = userEvent.setup()
+    render(<ChordPlayer />)
+    const playBtn = screen.getByTestId('play-button')
+    await act(async () => { await user.click(playBtn) })
+    // After the rejection settles, isPlaying flips back so the icon is ▶ (not ⏹)
+    expect(playBtn.textContent).toBe('▶')
   })
 })

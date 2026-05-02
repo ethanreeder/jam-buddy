@@ -261,7 +261,8 @@ export function ChordPlayer() {
   const [metronomeSound, setMetronomeSound] = useState<MetronomeSound>('click')
 
   // ── hooks
-  const { start, stop, setVolume, setTempo, loadInstrument } = useAudioEngine()
+  const audio = useAudioEngine()
+  const { start, stop, setVolume, setTempo, loadInstrument } = audio
   const { enable: enableMetronome, disable: disableMetronome } = useMetronome()
   const { patterns, upsert, remove, getCurrentId, setCurrentId } = usePatterns()
 
@@ -373,15 +374,25 @@ export function ChordPlayer() {
       stop(); setIsPlaying(false); setActiveChord(null)
       return
     }
+    // Block start while samples are still loading — Space shortcut also funnels here.
+    if (audio.status === 'loading') return
     const key = keyMode === 'random' ? getRandomKey() : selectedKey
     if (keyMode === 'random') setActualKey(key)
     setIsPlaying(true)
-    await start({
-      sections, key, tempo, timeSignature, volume, octave, chordType,
-      instrument,
-      onChordChange: (si, ci) => setActiveChord({ si, ci }),
-    })
-  }, [isPlaying, keyMode, selectedKey, sections, tempo, timeSignature, volume, octave, chordType, instrument, start, stop])
+    try {
+      await start({
+        sections, key, tempo, timeSignature, volume, octave, chordType,
+        instrument,
+        onChordChange: (si, ci) => setActiveChord({ si, ci }),
+      })
+    } catch {
+      // Sample load failed; the engine surfaces audio.error for display.
+      // Roll the play state back so the user can re-arm with a different
+      // instrument once they see the error.
+      setIsPlaying(false)
+      setActiveChord(null)
+    }
+  }, [isPlaying, audio.status, keyMode, selectedKey, sections, tempo, timeSignature, volume, octave, chordType, instrument, start, stop])
 
   const handleToggleMetronome = useCallback(() => {
     setMetronomeOn(prev => {
@@ -562,17 +573,39 @@ export function ChordPlayer() {
         <div className="bg-zinc-900/95 backdrop-blur border border-zinc-700/80 rounded-2xl shadow-2xl shadow-black/40 p-4 flex flex-col gap-4 w-44">
 
           <div className="flex flex-col items-center gap-2">
-            <button onClick={handlePlay} disabled={sections.every(s => parseProgression(s.progression).length === 0)}
-              title="Play / pause"
-              className={`w-14 h-14 rounded-full font-bold shadow-lg transition-all active:scale-95 flex items-center justify-center text-xl ${
-                sections.every(s => parseProgression(s.progression).length === 0)
-                  ? 'bg-zinc-700 text-zinc-500 cursor-not-allowed'
-                  : isPlaying
-                  ? 'bg-red-600 hover:bg-red-500 text-white shadow-red-500/20'
-                  : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/20'
-              }`}
-            >{isPlaying ? '⏹' : '▶'}</button>
+            {(() => {
+              const hasNoChords = sections.every(s => parseProgression(s.progression).length === 0)
+              const isLoading = audio.status === 'loading'
+              const disabled = hasNoChords || isLoading
+              return (
+                <button onClick={handlePlay} disabled={disabled}
+                  title={isLoading ? 'Loading samples…' : 'Play / pause'}
+                  data-testid="play-button"
+                  className={`w-14 h-14 rounded-full font-bold shadow-lg transition-all active:scale-95 flex items-center justify-center text-xl ${
+                    disabled
+                      ? 'bg-zinc-700 text-zinc-500 cursor-not-allowed'
+                      : isPlaying
+                      ? 'bg-red-600 hover:bg-red-500 text-white shadow-red-500/20'
+                      : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/20'
+                  }`}
+                >{isPlaying ? '⏹' : '▶'}</button>
+              )
+            })()}
             <Kbd>Space</Kbd>
+            {audio.status === 'loading' && (
+              <span className="text-[10px] text-zinc-400" data-testid="audio-loading">
+                Loading {instrument}…
+              </span>
+            )}
+            {audio.status === 'error' && audio.error && (
+              <span
+                className="text-[10px] text-red-400 text-center px-1 leading-tight"
+                data-testid="audio-error"
+                title={audio.error}
+              >
+                {audio.error}
+              </span>
+            )}
           </div>
 
           <Divider />
