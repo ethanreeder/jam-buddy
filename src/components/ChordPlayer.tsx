@@ -261,7 +261,7 @@ export function ChordPlayer() {
   const [metronomeSound, setMetronomeSound] = useState<MetronomeSound>('click')
 
   // ── hooks
-  const { start, stop, setVolume, setTempo } = useAudioEngine()
+  const { start, stop, setVolume, setTempo, loadInstrument } = useAudioEngine()
   const { enable: enableMetronome, disable: disableMetronome } = useMetronome()
   const { patterns, upsert, remove, getCurrentId, setCurrentId } = usePatterns()
 
@@ -420,6 +420,13 @@ export function ChordPlayer() {
   useEffect(() => { if (isPlaying) setVolume(volume) }, [volume, isPlaying, setVolume])
   useEffect(() => { if (isPlaying) setTempo(tempo) }, [tempo, isPlaying, setTempo])
 
+  // ── eager instrument preload on toggle (snappy UX — start() won't have to load).
+  // Errors are swallowed here on purpose: start() reloads + surfaces the same
+  // error through the hook's status/error fields.
+  useEffect(() => {
+    void loadInstrument(instrument).catch(() => { /* surfaced via status === 'error' */ })
+  }, [instrument, loadInstrument])
+
   // ── render ────────────────────────────────────────────────────────────────
 
   return (
@@ -494,8 +501,21 @@ export function ChordPlayer() {
         )}
       </div>
 
-      {/* Chord Type, Octave, Time Signature */}
+      {/* Instrument, Chord Type, Octave, Time Signature */}
       <div className="bg-zinc-800 rounded-xl p-6 flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-medium text-zinc-300 uppercase tracking-wider">Instrument</label>
+          <div className="flex gap-2" role="group" aria-label="Instrument">
+            {(['piano', 'guitar'] as const).map(inst => (
+              <button key={inst} onClick={() => setInstrument(inst)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  instrument === inst ? 'bg-indigo-600 text-white' : 'bg-zinc-900 text-zinc-400 hover:text-white'
+                }`}
+              >{inst === 'piano' ? 'Piano' : 'Guitar'}</button>
+            ))}
+          </div>
+        </div>
+
         <div className="flex flex-col gap-2">
           <label className="text-sm font-medium text-zinc-300 uppercase tracking-wider">Chord Type</label>
           <div className="flex gap-2">
