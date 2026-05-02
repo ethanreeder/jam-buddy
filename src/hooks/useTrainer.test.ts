@@ -263,7 +263,7 @@ describe('play() orchestration', () => {
     spy.mockRestore()
   })
 
-  it('calls voiceChord for each chord with (chord, key, instrument, baseOctave=3)', async () => {
+  it('calls voiceChord for each chord with (chord, key, instrument, prefs.baseOctave)', async () => {
     const spy = vi.spyOn(voicingsModule, 'voiceChord')
     const initial = defaults()
     initial.prefs.tonicMode = 'off'
@@ -273,7 +273,20 @@ describe('play() orchestration', () => {
     for (const call of spy.mock.calls) {
       expect(call[1]).toBe(core.state.round!.key)
       expect(call[2]).toBe(core.prefs.instrument)
-      expect(call[3]).toBe(3)
+      expect(call[3]).toBe(core.prefs.baseOctave)
+    }
+    spy.mockRestore()
+  })
+
+  it('voiceChord baseOctave reflects prefs.baseOctave (Plan 06-2 — replaces hardcoded BASE_OCTAVE)', async () => {
+    const spy = vi.spyOn(voicingsModule, 'voiceChord')
+    const initial = defaults()
+    initial.prefs.tonicMode = 'off'
+    initial.prefs.baseOctave = 5
+    const { core } = makeCore({ initial })
+    await core.play()
+    for (const call of spy.mock.calls) {
+      expect(call[3]).toBe(5)
     }
     spy.mockRestore()
   })
@@ -715,7 +728,7 @@ describe('playSingleChord', () => {
     core.dispatch({ type: 'PLAY', round })
     const voiceSpy = vi.spyOn(voicingsModule, 'voiceChord')
     await core.playSingleChord(I_MAJ)
-    expect(voiceSpy).toHaveBeenCalledWith(I_MAJ, 'G', core.prefs.instrument, 3)
+    expect(voiceSpy).toHaveBeenCalledWith(I_MAJ, 'G', core.prefs.instrument, core.prefs.baseOctave)
     voiceSpy.mockRestore()
   })
 
@@ -725,7 +738,7 @@ describe('playSingleChord', () => {
     const { core } = makeCore({ initial })
     const voiceSpy = vi.spyOn(voicingsModule, 'voiceChord')
     await core.playSingleChord(I_MAJ)
-    expect(voiceSpy).toHaveBeenCalledWith(I_MAJ, 'D#', core.prefs.instrument, 3)
+    expect(voiceSpy).toHaveBeenCalledWith(I_MAJ, 'D#', core.prefs.instrument, core.prefs.baseOctave)
     voiceSpy.mockRestore()
   })
 
@@ -735,7 +748,7 @@ describe('playSingleChord', () => {
     core.dispatch({ type: 'PLAY', round })
     const voiceSpy = vi.spyOn(voicingsModule, 'voiceChord')
     await core.playSingleChord(I_MAJ, 'F')
-    expect(voiceSpy).toHaveBeenCalledWith(I_MAJ, 'F', core.prefs.instrument, 3)
+    expect(voiceSpy).toHaveBeenCalledWith(I_MAJ, 'F', core.prefs.instrument, core.prefs.baseOctave)
     voiceSpy.mockRestore()
   })
 

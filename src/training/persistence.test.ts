@@ -3,12 +3,15 @@ import type { MockInstance } from 'vitest'
 import {
   STORAGE_KEY,
   CURRENT_VERSION,
+  DEFAULT_BASE_OCTAVE,
   defaults,
+  migrateV1toV2,
   serialize,
   parse,
   loadTrainerDataWith,
   saveTrainerDataWith,
 } from './persistence'
+import type { TrainerPrefs } from './persistence'
 
 // ─── Storage stub helper ──────────────────────────────────────────────────────
 
@@ -38,8 +41,108 @@ describe('persistence constants', () => {
     expect(STORAGE_KEY).toBe('jam-buddy.trainer')
   })
 
-  it('CURRENT_VERSION is 1', () => {
-    expect(CURRENT_VERSION).toBe(1)
+  it('CURRENT_VERSION is 2 (Plan 06-2 — baseOctave added to TrainerPrefs)', () => {
+    expect(CURRENT_VERSION).toBe(2)
+  })
+
+  it('DEFAULT_BASE_OCTAVE is 4 (middle octave per MIDI convention)', () => {
+    expect(DEFAULT_BASE_OCTAVE).toBe(4)
+  })
+})
+
+// ─── v1 → v2 migration (Plan 06-2 Item 4) ─────────────────────────────────────
+
+describe('v1 → v2 migration', () => {
+  /**
+   * The v1 codebase had no `baseOctave` field; useTrainer.ts hardcoded
+   * BASE_OCTAVE=3. The migration target is 4 (DEFAULT_BASE_OCTAVE = "middle
+   * octave") per the user's intent — NOT the old hardcoded 3.
+   */
+  it('migrateV1toV2: stamps baseOctave: 4 onto v1 prefs', () => {
+    const v1Prefs = {
+      enabledChords: [{ degree: 'I' as const, quality: 'maj' as const, inversion: 0 as const }],
+      instrument: 'piano' as const,
+      tonicMode: 'chord' as const,
+      keyMode: 'fixed' as const,
+      fixedKey: 'C',
+      length: 4,
+      tempo: 90,
+      adaptiveWeighting: false,
+      startOnTonic: false,
+    }
+    const migrated = migrateV1toV2(v1Prefs)
+    expect(migrated.baseOctave).toBe(DEFAULT_BASE_OCTAVE)
+    expect(migrated.baseOctave).toBe(4)
+    // All other fields preserved
+    expect(migrated.enabledChords).toEqual(v1Prefs.enabledChords)
+    expect(migrated.instrument).toBe(v1Prefs.instrument)
+    expect(migrated.tonicMode).toBe(v1Prefs.tonicMode)
+    expect(migrated.keyMode).toBe(v1Prefs.keyMode)
+    expect(migrated.fixedKey).toBe(v1Prefs.fixedKey)
+    expect(migrated.length).toBe(v1Prefs.length)
+    expect(migrated.tempo).toBe(v1Prefs.tempo)
+    expect(migrated.adaptiveWeighting).toBe(v1Prefs.adaptiveWeighting)
+    expect(migrated.startOnTonic).toBe(v1Prefs.startOnTonic)
+  })
+
+  it('parse() applies v1→v2 migration when blob.version === 1', () => {
+    const v1Blob = JSON.stringify({
+      version: 1,
+      prefs: {
+        enabledChords: [{ degree: 'I', quality: 'maj', inversion: 0 }],
+        instrument: 'guitar',
+        tonicMode: 'root',
+        keyMode: 'random',
+        fixedKey: 'D#',
+        length: 6,
+        tempo: 120,
+        adaptiveWeighting: true,
+        startOnTonic: true,
+      },
+      stats: { entries: {} },
+    })
+    const result = parse(v1Blob)
+    expect(result).not.toBeNull()
+    expect((result!.prefs as TrainerPrefs).baseOctave).toBe(4)
+    // v1-migrated prefs preserve everything else verbatim
+    expect(result!.prefs.tempo).toBe(120)
+    expect(result!.prefs.fixedKey).toBe('D#')
+    expect(result!.prefs.startOnTonic).toBe(true)
+  })
+
+  it('loadTrainerDataWith returns migrated prefs (no warn) when storage holds a v1 blob', () => {
+    const v1Blob = JSON.stringify({
+      version: 1,
+      prefs: {
+        enabledChords: [{ degree: 'I', quality: 'maj', inversion: 0 }],
+        instrument: 'piano',
+        tonicMode: 'chord',
+        keyMode: 'fixed',
+        fixedKey: 'C',
+        length: 4,
+        tempo: 90,
+        adaptiveWeighting: false,
+        startOnTonic: false,
+      },
+      stats: { entries: {} },
+    })
+    const stub: Pick<Storage, 'getItem' | 'setItem'> = {
+      getItem: () => v1Blob,
+      setItem: () => {},
+    }
+    const result = loadTrainerDataWith(stub)
+    expect(result.prefs.baseOctave).toBe(4)
+    // v1 migration is a successful path — no warn fired
+    expect(warnSpy).not.toHaveBeenCalled()
+  })
+
+  it('parse() still returns null for unknown future versions', () => {
+    const futureBlob = JSON.stringify({
+      version: 99,
+      prefs: defaults().prefs,
+      stats: defaults().stats,
+    })
+    expect(parse(futureBlob)).toBeNull()
   })
 })
 

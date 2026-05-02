@@ -32,6 +32,12 @@ const KEY_OFF = 'py-2 rounded-lg text-sm font-medium bg-zinc-900 text-zinc-400 h
 const SLIDER = 'w-full accent-indigo-500'
 const VALUE_TEXT = 'text-zinc-300 font-mono text-sm tabular-nums'
 const CHECKBOX_ROW = 'flex items-center gap-2 text-sm text-zinc-300'
+const STEPPER_BTN = 'min-w-9 min-h-9 px-3 rounded-lg text-sm font-medium bg-zinc-900 text-zinc-200 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed'
+
+// ─── Base octave bounds (Plan 06-2 Item 4) ────────────────────────────────────
+
+const BASE_OCTAVE_MIN = 2
+const BASE_OCTAVE_MAX = 6
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -124,6 +130,39 @@ export function RoundControls({ value, onChange }: RoundControlsProps) {
             className={SLIDER}
           />
           <span className={VALUE_TEXT}>{value.tempo} BPM</span>
+        </div>
+      </section>
+
+      {/* ── 4b. Base octave stepper (Plan 06-2 Item 4) ─────────────────── */}
+      <section className={SECTION}>
+        <span className={LABEL}>Base octave</span>
+        <div className="flex items-center gap-3" role="group" aria-label="Base octave">
+          <button
+            type="button"
+            onClick={() => set('baseOctave', Math.max(BASE_OCTAVE_MIN, value.baseOctave - 1))}
+            disabled={value.baseOctave <= BASE_OCTAVE_MIN}
+            aria-label="Decrease base octave"
+            className={STEPPER_BTN}
+          >
+            −
+          </button>
+          <span
+            className={VALUE_TEXT}
+            data-testid="base-octave-value"
+            aria-live="polite"
+          >
+            {value.baseOctave}
+          </span>
+          <button
+            type="button"
+            onClick={() => set('baseOctave', Math.min(BASE_OCTAVE_MAX, value.baseOctave + 1))}
+            disabled={value.baseOctave >= BASE_OCTAVE_MAX}
+            aria-label="Increase base octave"
+            className={STEPPER_BTN}
+          >
+            +
+          </button>
+          <span className="text-xs text-zinc-500">range {BASE_OCTAVE_MIN}–{BASE_OCTAVE_MAX}</span>
         </div>
       </section>
 

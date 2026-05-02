@@ -156,6 +156,7 @@ export function ChordTrainer() {
               toggled={trainer.prefs.enabledChords}
               roundKey={trainer.state.round?.key ?? trainer.prefs.fixedKey}
               instrument={trainer.prefs.instrument}
+              baseOctave={trainer.prefs.baseOctave}
               onPlayChord={trainer.playSingleChord}
             />
           </>

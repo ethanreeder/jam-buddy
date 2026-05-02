@@ -9,6 +9,9 @@ import {
   voicePianoChord,
   voiceGuitarChord,
   pitchToMidi,
+  midiToPitch,
+  fitToKeyboard,
+  PIANO_RANGE,
 } from './voicings'
 
 // ─── Build parameterized quality × inversion pairs ────────────────────────────
@@ -184,5 +187,99 @@ describe('TC-VOICE-08: voiceChord dispatches to piano/guitar based on instrument
 describe('TC-VOICE-09: voicePianoChord propagates invalid inversion error', () => {
   it('inversion 3 on triad (maj) throws', () => {
     expect(() => voicePianoChord({ degree: 'I', quality: 'maj', inversion: 3 }, 'C', 3)).toThrow()
+  })
+})
+
+// ─── TC-VOICE-10: fitToKeyboard (Plan 06-2 Item 4) ────────────────────────────
+
+describe('TC-VOICE-10: fitToKeyboard 88-key range coercion', () => {
+  it('PIANO_RANGE constants are A0..C8 (MIDI 21..108)', () => {
+    expect(PIANO_RANGE.min).toBe(21)
+    expect(PIANO_RANGE.max).toBe(108)
+  })
+
+  it('throws on empty input', () => {
+    expect(() => fitToKeyboard([])).toThrow(/empty input/i)
+  })
+
+  it('passes through unchanged when all pitches are within range', () => {
+    const inRange = ['C3', 'E3', 'G3'] // MIDI [48,52,55]
+    expect(fitToKeyboard(inRange)).toEqual(inRange)
+  })
+
+  it('passes through unchanged when max is exactly C8 (MIDI 108)', () => {
+    // C8 = MIDI 108; lower notes derived ≤ 108
+    const atMax = ['C5', 'E5', 'C8'] // MIDI [72,76,108]
+    expect(fitToKeyboard(atMax)).toEqual(atMax)
+  })
+
+  it('transposes down once when max is C#8 (MIDI 109)', () => {
+    // [97,101,109] → [85,89,97] = [C#6,F6,C#7]
+    const oneOver = [midiToPitch(97), midiToPitch(101), midiToPitch(109)]
+    const fitted = fitToKeyboard(oneOver)
+    expect(fitted.map(pitchToMidi)).toEqual([85, 89, 97])
+  })
+
+  it('transposes down multiple times when far above C8', () => {
+    // Start at [120, 124, 127] (way above C8) → after one shift [108,112,115] still over (115>108)
+    // → after second shift [96,100,103] all <=108 ✓
+    const farOver = [midiToPitch(120), midiToPitch(124), midiToPitch(127)]
+    const fitted = fitToKeyboard(farOver)
+    const midis = fitted.map(pitchToMidi)
+    expect(Math.max(...midis)).toBeLessThanOrEqual(108)
+    expect(midis).toEqual([96, 100, 103])
+  })
+
+  it('preserves intervallic shape (relative semitone differences) across the transpose', () => {
+    const original = [midiToPitch(110), midiToPitch(114), midiToPitch(120)]
+    const origMidis = original.map(pitchToMidi)
+    const fitted = fitToKeyboard(original)
+    const fittedMidis = fitted.map(pitchToMidi)
+    // Each adjacent diff is preserved
+    for (let i = 1; i < origMidis.length; i++) {
+      expect(fittedMidis[i] - fittedMidis[i - 1]).toBe(origMidis[i] - origMidis[i - 1])
+    }
+  })
+
+  it('preserves strictly-ascending invariant after fitting', () => {
+    const original = [midiToPitch(100), midiToPitch(104), midiToPitch(110)]
+    const fitted = fitToKeyboard(original)
+    const midis = fitted.map(pitchToMidi)
+    for (let i = 1; i < midis.length; i++) {
+      expect(midis[i]).toBeGreaterThan(midis[i - 1])
+    }
+  })
+
+  it('throws explicitly when fitted result would fall below A0 (chord span > 88 semitones)', () => {
+    // 21 + 12 = 33 = A1, top at 33 + 88 = 121. Chord [33, 121] spans 88 semitones,
+    // so high note 121 > 108 → shift down 12 → [21, 109], still over → shift again → [9, 97],
+    // now min=9 < 21 → throw.
+    expect(() => fitToKeyboard([midiToPitch(33), midiToPitch(121)])).toThrow(/below A0/i)
+  })
+})
+
+// ─── TC-VOICE-11: voiceChord applies fitToKeyboard for piano (Plan 06-2 Item 4) ─
+
+describe('TC-VOICE-11: voiceChord wraps voicings with fitToKeyboard', () => {
+  it('high baseOctave that produces in-range output is unaffected', () => {
+    // baseOctave=5, C maj inv 0 → [C5,E5,G5] = [72,76,79], all within [21..108]
+    const result = voiceChord({ degree: 'I', quality: 'maj', inversion: 0 }, 'C', 'piano', 5)
+    expect(result.map(pitchToMidi).every(m => m <= 108 && m >= 21)).toBe(true)
+  })
+
+  it('extreme baseOctave that pushes above C8 gets coerced down to fit', () => {
+    // baseOctave=8, C maj inv 0 root @ MIDI 108 (C8). Triad → [108, 112, 115] — 115 > 108
+    // → fitToKeyboard transposes down 12 → [96, 100, 103] = [C7, E7, G7]
+    const result = voiceChord({ degree: 'I', quality: 'maj', inversion: 0 }, 'C', 'piano', 8)
+    const midis = result.map(pitchToMidi)
+    expect(Math.max(...midis)).toBeLessThanOrEqual(108)
+    expect(Math.min(...midis)).toBeGreaterThanOrEqual(21)
+  })
+
+  it('guitar voicings remain within E2..A4 (fitToKeyboard is no-op for guitar)', () => {
+    // Guitar's clamp range [40..69] is well below C8, so fitToKeyboard never fires.
+    const chord = { degree: 'I' as const, quality: 'maj' as const, inversion: 0 as const }
+    const result = voiceChord(chord, 'C', 'guitar', 4)
+    expect(result).toEqual(['E2', 'C3', 'E3', 'G3', 'C4', 'E4'])
   })
 })

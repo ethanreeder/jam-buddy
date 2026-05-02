@@ -16,6 +16,12 @@ interface PostCheckChordStripProps {
   roundKey: string
   /** Same instrument the trainer is using; bass pitch is voicing-dependent. */
   instrument: Instrument
+  /**
+   * Voicing reference octave for the bass-pitch annotation. Defaults to 3 to
+   * preserve pre-Plan-06-2 visual output ("C3", "G3"). Callers from the live
+   * trainer pass `prefs.baseOctave` so the strip reflects the user's choice.
+   */
+  baseOctave?: number
   onPlayChord: (chord: Chord) => void
 }
 
@@ -25,9 +31,9 @@ const CARD_BASE = 'flex flex-col items-center justify-center min-w-16 min-h-16 p
 /** Voicings throw on unsupported chords; that should never happen for toggled
  *  chords (validated by ChordSetPanel) but we guard so a single bad chord can't
  *  blow up the entire strip. */
-function safeBassPitch(chord: Chord, key: string, instrument: Instrument): string | null {
+function safeBassPitch(chord: Chord, key: string, instrument: Instrument, baseOctave: number): string | null {
   try {
-    const voiced = voiceChord(chord, key, instrument, 3)
+    const voiced = voiceChord(chord, key, instrument, baseOctave)
     return voiced[0] ?? null
   } catch {
     return null
@@ -38,6 +44,7 @@ export function PostCheckChordStrip({
   toggled,
   roundKey,
   instrument,
+  baseOctave = 3,
   onPlayChord,
 }: PostCheckChordStripProps) {
   const sorted = useMemo(() => [...toggled].sort(compareChords), [toggled])
@@ -54,7 +61,7 @@ export function PostCheckChordStrip({
         data-testid="post-check-chord-strip"
       >
         {sorted.map(chord => {
-          const bass = safeBassPitch(chord, roundKey, instrument)
+          const bass = safeBassPitch(chord, roundKey, instrument, baseOctave)
           return (
             <button
               key={`${chord.degree}-${chord.quality}-${chord.inversion}`}

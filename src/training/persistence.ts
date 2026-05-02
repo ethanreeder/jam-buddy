@@ -6,8 +6,16 @@ import { emptyStatsStore, type StatsStore } from './stats'
 /** Stable localStorage key — version lives inside the JSON body, not here. */
 export const STORAGE_KEY = 'jam-buddy.trainer'
 
-/** Current schema version. Increment when a breaking shape change lands. */
-export const CURRENT_VERSION = 1 as const
+/**
+ * Current schema version. Increment when a breaking shape change lands.
+ *
+ * v1 → v2 (Plan 06-2 Item 4): added `baseOctave: number` to TrainerPrefs.
+ * Migration stamps existing v1 prefs with `baseOctave: 4` (middle octave).
+ */
+export const CURRENT_VERSION = 2 as const
+
+/** Default baseOctave for new installs and v1→v2 migration (middle octave). */
+export const DEFAULT_BASE_OCTAVE = 4 as const
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -21,6 +29,8 @@ export interface TrainerPrefs {
   tempo: number
   adaptiveWeighting: boolean
   startOnTonic: boolean
+  /** Octave where the chord root sits. Plan 06-2: range 2..6, default 4. */
+  baseOctave: number
 }
 
 /** Shape of the blob written to localStorage. */
@@ -28,6 +38,19 @@ interface StoredBlob {
   version: number
   prefs: TrainerPrefs
   stats: StatsStore
+}
+
+/** Pre-v2 (v1) prefs shape — used only for the v1→v2 migration. */
+interface TrainerPrefsV1 {
+  enabledChords: Chord[]
+  instrument: 'piano' | 'guitar'
+  tonicMode: 'off' | 'root' | 'chord'
+  keyMode: 'fixed' | 'random'
+  fixedKey: string
+  length: number
+  tempo: number
+  adaptiveWeighting: boolean
+  startOnTonic: boolean
 }
 
 // ─── Pure-logic core ──────────────────────────────────────────────────────────
@@ -52,8 +75,20 @@ export function defaults(): { prefs: TrainerPrefs; stats: StatsStore } {
     tempo: 90,
     adaptiveWeighting: false,
     startOnTonic: false,
+    baseOctave: DEFAULT_BASE_OCTAVE,
   }
   return { prefs, stats: emptyStatsStore() }
+}
+
+/**
+ * Migrate a v1 prefs blob to v2 by stamping `baseOctave: DEFAULT_BASE_OCTAVE` (= 4).
+ *
+ * The v1 codebase used a hardcoded BASE_OCTAVE=3 in useTrainer.ts, but the user's
+ * intent for "middle octave" is 4 — so the migration target is 4, not 3. Existing
+ * users will hear chords one octave higher than before; that's the point.
+ */
+export function migrateV1toV2(v1: TrainerPrefsV1): TrainerPrefs {
+  return { ...v1, baseOctave: DEFAULT_BASE_OCTAVE }
 }
 
 /**
@@ -70,16 +105,21 @@ export function serialize(prefs: TrainerPrefs, stats: StatsStore): string {
  *
  * - Throws a SyntaxError (via JSON.parse) on syntactically invalid input.
  *   The caller (I/O wrapper) is responsible for catching and resetting.
- * - Returns null when the stored version does not match CURRENT_VERSION,
- *   so the caller can reset to defaults without crashing.
- * - Returns { prefs, stats } when version matches; trusts the shape since
- *   full schema validation is deferred to a v2 migration layer.
+ * - Returns null when the stored version is unknown (older than the migration
+ *   chain handles, or newer than CURRENT_VERSION) so the caller resets to defaults.
+ * - On v1: applies migrateV1toV2 (Plan 06-2 Item 4) and returns the upgraded blob.
+ * - On v2 (current): returns { prefs, stats } as-is.
  */
 export function parse(raw: string): { prefs: TrainerPrefs; stats: StatsStore } | null {
   // JSON.parse may throw SyntaxError — that's intentional; callers catch it
   const parsed = JSON.parse(raw) as StoredBlob
   if (typeof parsed !== 'object' || parsed === null) {
     throw new Error('Stored blob is not an object')
+  }
+  if (parsed.version === 1) {
+    // v1 → v2 migration: stamp DEFAULT_BASE_OCTAVE onto existing prefs.
+    const v1Prefs = parsed.prefs as unknown as TrainerPrefsV1
+    return { prefs: migrateV1toV2(v1Prefs), stats: parsed.stats }
   }
   if (parsed.version !== CURRENT_VERSION) return null
   return { prefs: parsed.prefs, stats: parsed.stats }

@@ -38,9 +38,6 @@ import {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-/** Piano voicing reference octave (matches Phase 1 baseOctave default). */
-const BASE_OCTAVE = 3
-
 /** Default duration (in bars) for a single isolated chord preview. */
 const SINGLE_CHORD_BARS = 1
 
@@ -88,10 +85,11 @@ function computePreviewNotes(
   key: string,
   tonicMode: 'off' | 'root' | 'chord',
   instrument: Instrument,
+  baseOctave: number,
 ): string[] {
   if (tonicMode === 'off') return []
   const tonicChord: Chord = { degree: 'I', quality: 'maj', inversion: 0 }
-  const fullVoicing = voiceChord(tonicChord, key, instrument, BASE_OCTAVE)
+  const fullVoicing = voiceChord(tonicChord, key, instrument, baseOctave)
   if (tonicMode === 'root') {
     return [fullVoicing[0]]
   }
@@ -180,12 +178,12 @@ export class TrainerCore {
     if (round === null) return
 
     const voiced = round.chords.map(chord => ({
-      notes: voiceChord(chord, round.key, this.prefs.instrument, BASE_OCTAVE),
+      notes: voiceChord(chord, round.key, this.prefs.instrument, this.prefs.baseOctave),
       bars: 1,
     }))
 
     if (this.prefs.tonicMode !== 'off') {
-      const previewNotes = computePreviewNotes(round.key, this.prefs.tonicMode, this.prefs.instrument)
+      const previewNotes = computePreviewNotes(round.key, this.prefs.tonicMode, this.prefs.instrument, this.prefs.baseOctave)
       if (previewNotes.length > 0) {
         this.playback = { isPlaying: true, currentChordIndex: -1 }
         this.onChange()
@@ -289,7 +287,7 @@ export class TrainerCore {
     }
     if (this.sampler.status !== 'ready') return
     const resolvedKey = key ?? this.state.round?.key ?? this.prefs.fixedKey
-    const notes = voiceChord(chord, resolvedKey, this.prefs.instrument, BASE_OCTAVE)
+    const notes = voiceChord(chord, resolvedKey, this.prefs.instrument, this.prefs.baseOctave)
     this.sampler.playChord(notes, SINGLE_CHORD_BARS)
   }
 

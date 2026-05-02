@@ -178,15 +178,69 @@ describe('RoundControls', () => {
   })
 
   // Test 8: smoke render with default TrainerPrefs
-  it('Test 8: renders all 7 controls with default TrainerPrefs (smoke)', () => {
+  it('Test 8: renders all 8 controls with default TrainerPrefs (smoke)', () => {
     render(<RoundControls value={getPrefs()} onChange={vi.fn()} />)
-    // 7 controls visible
+    // 8 controls visible (added Base octave in Plan 06-2 Item 4)
     expect(screen.getByRole('group', { name: /tonic preview/i })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /key mode/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/length/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/tempo/i)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: /base octave/i })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /instrument/i })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /adaptive/i })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /start on tonic/i })).toBeInTheDocument()
+  })
+
+  // ─── Base octave (Plan 06-2 Item 4) ──────────────────────────────────────
+  describe('Base octave', () => {
+    it('renders the current value (default 4)', () => {
+      render(<RoundControls value={getPrefs()} onChange={vi.fn()} />)
+      expect(screen.getByTestId('base-octave-value').textContent).toBe('4')
+    })
+
+    it('clicking + produces updater that increments baseOctave', async () => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      const prefs = getPrefs()  // default 4
+      render(<RoundControls value={prefs} onChange={onChange} />)
+      await user.click(screen.getByRole('button', { name: /increase base octave/i }))
+      expect(onChange).toHaveBeenCalledTimes(1)
+      const updater = onChange.mock.calls[0][0] as (p: TrainerPrefs) => TrainerPrefs
+      expect(updater(prefs)).toEqual({ ...prefs, baseOctave: 5 })
+    })
+
+    it('clicking − produces updater that decrements baseOctave', async () => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      const prefs = getPrefs()  // default 4
+      render(<RoundControls value={prefs} onChange={onChange} />)
+      await user.click(screen.getByRole('button', { name: /decrease base octave/i }))
+      expect(onChange).toHaveBeenCalledTimes(1)
+      const updater = onChange.mock.calls[0][0] as (p: TrainerPrefs) => TrainerPrefs
+      expect(updater(prefs)).toEqual({ ...prefs, baseOctave: 3 })
+    })
+
+    it('+ button is disabled at max (6)', () => {
+      const prefs = { ...getPrefs(), baseOctave: 6 }
+      render(<RoundControls value={prefs} onChange={vi.fn()} />)
+      expect(screen.getByRole('button', { name: /increase base octave/i })).toBeDisabled()
+      expect(screen.getByRole('button', { name: /decrease base octave/i })).not.toBeDisabled()
+    })
+
+    it('− button is disabled at min (2)', () => {
+      const prefs = { ...getPrefs(), baseOctave: 2 }
+      render(<RoundControls value={prefs} onChange={vi.fn()} />)
+      expect(screen.getByRole('button', { name: /decrease base octave/i })).toBeDisabled()
+      expect(screen.getByRole('button', { name: /increase base octave/i })).not.toBeDisabled()
+    })
+
+    it('clicking + at max does not invoke onChange (button is disabled)', async () => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      const prefs = { ...getPrefs(), baseOctave: 6 }
+      render(<RoundControls value={prefs} onChange={onChange} />)
+      await user.click(screen.getByRole('button', { name: /increase base octave/i }))
+      expect(onChange).not.toHaveBeenCalled()
+    })
   })
 })

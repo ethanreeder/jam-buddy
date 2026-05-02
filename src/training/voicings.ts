@@ -59,6 +59,16 @@ export function pitchToMidi(pitch: string): number {
  */
 export const GUITAR_RANGE = { min: 40, max: 69 } as const
 
+// ─── 88-key piano range (Plan 06-2 Item 4) ────────────────────────────────────
+
+/**
+ * Standard 88-key piano range:
+ *   A0 (MIDI 21) … C8 (MIDI 108)
+ * Used by `fitToKeyboard` to coerce a piano voicing back into the playable
+ * range when a high baseOctave + extension/inversion has pushed it above C8.
+ */
+export const PIANO_RANGE = { min: 21, max: 108 } as const
+
 // ─── Guitar recipes ───────────────────────────────────────────────────────────
 
 /**
@@ -329,12 +339,50 @@ export function voiceGuitarChord(chord: Chord, key: string): string[] {
   return deduped.map(midiToPitch)
 }
 
+// ─── 88-key fit-to-keyboard helper (Plan 06-2 Item 4) ────────────────────────
+
+/**
+ * Coerce a voicing into the 88-key piano range [A0..C8] (MIDI 21..108).
+ *
+ * Algorithm:
+ *   1. Throw on empty input — never silently return [].
+ *   2. While the highest pitch exceeds C8 (MIDI 108), transpose the entire
+ *      voicing down by 12 semitones. Preserves intervallic shape exactly.
+ *   3. After fitting, if any pitch has fallen below A0 (MIDI 21), throw an
+ *      explicit error. This shouldn't happen in practice (a chord that spans
+ *      more than 88 semitones would be required), but explicit > silent.
+ *
+ * The transpose is octave-only, so all intervallic relationships within the
+ * voicing are preserved. Strictly-ascending-MIDI invariant is preserved.
+ */
+export function fitToKeyboard(notes: string[]): string[] {
+  if (notes.length === 0) {
+    throw new Error('fitToKeyboard: empty input — cannot fit a zero-voice chord')
+  }
+  let midis = notes.map(pitchToMidi)
+  while (Math.max(...midis) > PIANO_RANGE.max) {
+    midis = midis.map(m => m - 12)
+  }
+  const minMidi = Math.min(...midis)
+  if (minMidi < PIANO_RANGE.min) {
+    throw new Error(
+      `fitToKeyboard: voicing falls below A0 after fitting (min MIDI=${minMidi}). ` +
+      `Input notes=[${notes.join(', ')}] — chord span exceeds 88 semitones`
+    )
+  }
+  return midis.map(midiToPitch)
+}
+
 // ─── Unified voiceChord dispatcher ───────────────────────────────────────────
 
 /**
  * Voice a chord for the given instrument.
- * Dispatches to voicePianoChord or voiceGuitarChord.
+ * Dispatches to voicePianoChord or voiceGuitarChord, then applies
+ * `fitToKeyboard` so the output never exceeds the 88-key piano range.
  * Throws on unsupported instrument.
+ *
+ * `fitToKeyboard` is a no-op for guitar (already clamped to E2..A4) and for
+ * piano voicings whose top note is at or below C8.
  */
 export function voiceChord(
   chord: Chord,
@@ -343,10 +391,10 @@ export function voiceChord(
   baseOctave: number
 ): string[] {
   if (instrument === 'piano') {
-    return voicePianoChord(chord, key, baseOctave)
+    return fitToKeyboard(voicePianoChord(chord, key, baseOctave))
   }
   if (instrument === 'guitar') {
-    return voiceGuitarChord(chord, key)
+    return fitToKeyboard(voiceGuitarChord(chord, key))
   }
   throw new Error(`Unsupported instrument "${instrument as string}"`)
 }
