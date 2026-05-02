@@ -373,6 +373,7 @@ export function ChordPlayer() {
     setIsPlaying(true)
     await start({
       sections, key, tempo, timeSignature, volume, octave, chordType,
+      instrument: 'piano',
       onChordChange: (si, ci) => setActiveChord({ si, ci }),
     })
   }, [isPlaying, keyMode, selectedKey, sections, tempo, timeSignature, volume, octave, chordType, start, stop])
