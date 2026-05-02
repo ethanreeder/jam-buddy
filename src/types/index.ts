@@ -31,6 +31,8 @@ export interface Section {
   repeats: number
 }
 
+export type Instrument = 'piano' | 'guitar'
+
 export interface PatternState {
   sections: Section[]
   selectedKey: string
@@ -40,6 +42,7 @@ export interface PatternState {
   volume: number
   octave: number
   chordType: 'triad' | 'seventh'
+  instrument: Instrument
 }
 
 export interface SavedPattern {

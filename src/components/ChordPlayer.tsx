@@ -4,7 +4,7 @@ import { useMetronome } from '../hooks/useMetronome'
 import { usePatterns, genId } from '../hooks/usePatterns'
 import { parseProgression, getChordName, getRandomKey, KEYS, KEY_DISPLAY } from '../utils/nashville'
 import { METRONOME_SOUNDS } from '../types'
-import type { Section, MetronomeSound, PatternState } from '../types'
+import type { Section, MetronomeSound, PatternState, Instrument } from '../types'
 
 // ─── small shared primitives ────────────────────────────────────────────────
 
@@ -250,6 +250,7 @@ export function ChordPlayer() {
   const [volume, setVolumeState] = useState(80)
   const [octave, setOctave] = useState(4)
   const [chordType, setChordType] = useState<'triad' | 'seventh'>('triad')
+  const [instrument, setInstrument] = useState<Instrument>('piano')
 
   // ── playback state
   const [isPlaying, setIsPlaying] = useState(false)
@@ -285,6 +286,8 @@ export function ChordPlayer() {
     setVolumeState(s.volume)
     setOctave(s.octave)
     setChordType(s.chordType)
+    // Legacy patterns saved before plan 06-3 may lack `instrument` — default to piano.
+    setInstrument(s.instrument ?? 'piano')
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -294,13 +297,13 @@ export function ChordPlayer() {
     clearTimeout(autoSaveTimer.current)
     autoSaveTimer.current = setTimeout(() => {
       const state: PatternState = {
-        sections, selectedKey, keyMode, tempo, timeSignature, volume, octave, chordType,
+        sections, selectedKey, keyMode, tempo, timeSignature, volume, octave, chordType, instrument,
       }
       upsert(currentPatternIdRef.current, patternName, state)
       setCurrentId(currentPatternIdRef.current)
     }, 600)
     return () => clearTimeout(autoSaveTimer.current)
-  }, [sections, selectedKey, keyMode, tempo, timeSignature, volume, octave, chordType, patternName])
+  }, [sections, selectedKey, keyMode, tempo, timeSignature, volume, octave, chordType, instrument, patternName])
 
   // ── pattern actions
   const loadPattern = useCallback((p: import('../types').SavedPattern) => {
@@ -315,6 +318,7 @@ export function ChordPlayer() {
     setVolumeState(s.volume)
     setOctave(s.octave)
     setChordType(s.chordType)
+    setInstrument(s.instrument ?? 'piano')
   }, [])
 
   const newPattern = useCallback(() => {
@@ -328,6 +332,7 @@ export function ChordPlayer() {
     setVolumeState(80)
     setOctave(4)
     setChordType('triad')
+    setInstrument('piano')
   }, [])
 
   // ── section actions
@@ -373,10 +378,10 @@ export function ChordPlayer() {
     setIsPlaying(true)
     await start({
       sections, key, tempo, timeSignature, volume, octave, chordType,
-      instrument: 'piano',
+      instrument,
       onChordChange: (si, ci) => setActiveChord({ si, ci }),
     })
-  }, [isPlaying, keyMode, selectedKey, sections, tempo, timeSignature, volume, octave, chordType, start, stop])
+  }, [isPlaying, keyMode, selectedKey, sections, tempo, timeSignature, volume, octave, chordType, instrument, start, stop])
 
   const handleToggleMetronome = useCallback(() => {
     setMetronomeOn(prev => {
