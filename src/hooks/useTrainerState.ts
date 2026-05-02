@@ -38,6 +38,7 @@ export type TrainerAction =
   | { type: 'AUDIO_FINISHED' }
   | { type: 'GUESS'; chord: Chord }
   | { type: 'NEXT' }
+  | { type: 'REPLAY_RESET' }
 
 // ─── Initial state ────────────────────────────────────────────────────────────
 
@@ -112,6 +113,18 @@ export function trainerReducer(state: TrainerState, action: TrainerAction): Trai
         round: null,
         currentSlot: 0,
         slots: [],
+        sessionStats: state.sessionStats,
+      }
+    case 'REPLAY_RESET':
+      // Re-guess the current round from scratch.
+      // Only valid when a round is in flight (non-idle); preserve round and sessionStats.
+      // Clears all slot guesses and sets phase back to 'playing' for fresh audio playback.
+      if (state.phase === 'idle' || state.round === null) return state
+      return {
+        phase: 'playing',
+        round: state.round,
+        currentSlot: 0,
+        slots: state.round.chords.map(() => ({ userGuess: null })),
         sessionStats: state.sessionStats,
       }
     default: {

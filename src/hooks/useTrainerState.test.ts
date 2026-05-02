@@ -296,6 +296,86 @@ describe('NEXT', () => {
   })
 })
 
+// ─── REPLAY_RESET ────────────────────────────────────────────────────────────
+
+describe('REPLAY_RESET', () => {
+  it('from idle: returns state unchanged (object identity)', () => {
+    const before = freshIdle()
+    const after = trainerReducer(before, { type: 'REPLAY_RESET' })
+    expect(after).toBe(before)
+  })
+
+  it('from playing: clears slot guesses, resets currentSlot to 0, phase stays playing, preserves round + sessionStats', () => {
+    const before: TrainerState = {
+      ...freshPlaying(round4),
+      sessionStats: { correct: 5, total: 8 },
+    }
+    const after = trainerReducer(before, { type: 'REPLAY_RESET' })
+    expect(after.phase).toBe('playing')
+    expect(after.round).toBe(before.round)
+    expect(after.currentSlot).toBe(0)
+    expect(after.slots.length).toBe(4)
+    expect(after.slots.every(s => s.userGuess === null)).toBe(true)
+    expect(after.sessionStats).toEqual({ correct: 5, total: 8 })
+  })
+
+  it('from guessing mid-round: clears any user guesses, resets currentSlot to 0, transitions phase to playing', () => {
+    // Simulate user has guessed slots 0 and 1 of a 4-slot round
+    const before: TrainerState = {
+      phase: 'guessing',
+      round: round4,
+      currentSlot: 2,
+      slots: [
+        { userGuess: I_MAJ },
+        { userGuess: V_MAJ },
+        { userGuess: null },
+        { userGuess: null },
+      ],
+      sessionStats: { correct: 0, total: 0 },
+    }
+    const after = trainerReducer(before, { type: 'REPLAY_RESET' })
+    expect(after.phase).toBe('playing')
+    expect(after.round).toBe(round4)
+    expect(after.currentSlot).toBe(0)
+    expect(after.slots).toEqual([
+      { userGuess: null },
+      { userGuess: null },
+      { userGuess: null },
+      { userGuess: null },
+    ])
+    expect(after.sessionStats).toEqual({ correct: 0, total: 0 })
+  })
+
+  it('from revealed: clears all slot guesses, resets currentSlot to 0, transitions phase to playing, preserves sessionStats', () => {
+    const before: TrainerState = {
+      ...freshRevealed(round2),
+      sessionStats: { correct: 3, total: 4 },
+    }
+    const after = trainerReducer(before, { type: 'REPLAY_RESET' })
+    expect(after.phase).toBe('playing')
+    expect(after.round).toBe(round2)
+    expect(after.currentSlot).toBe(0)
+    expect(after.slots).toEqual([
+      { userGuess: null },
+      { userGuess: null },
+    ])
+    // sessionStats are not rolled back — REPLAY_RESET only resets round-local state
+    expect(after.sessionStats).toEqual({ correct: 3, total: 4 })
+  })
+
+  it('with phase=guessing but round=null (synthetic invalid state): returns state unchanged', () => {
+    const before: TrainerState = {
+      phase: 'guessing',
+      round: null,
+      currentSlot: 0,
+      slots: [],
+      sessionStats: { correct: 0, total: 0 },
+    }
+    const after = trainerReducer(before, { type: 'REPLAY_RESET' })
+    expect(after).toBe(before)
+  })
+})
+
 // ─── purity ──────────────────────────────────────────────────────────────────
 
 describe('purity', () => {
