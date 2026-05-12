@@ -504,3 +504,150 @@ so the next Play has zero load lag — the trainer does the same.
 3. `feat(06-3): ChordPlayer instrument toggle (piano default, guitar option)` (`0a8ddad`)
 4. `fix(06-3): ChordPlayer disables Play while sampler loads + surfaces errors` (`211e8fa`)
 5. (this commit) — 6.3 SUMMARY rollup
+
+---
+
+## 6.4 — Chord Trainer UX polish bundle
+
+Six user-requested UX changes, bundled into one polish pass. End-state:
+`npm test` 684 green, `npm run build` exit 0, `node scripts/trainer-smoke.mjs`
+green on Chromium + WebKit, `npm run test:e2e` green on Chromium.
+
+### 6.4-1 — Consolidate "Start on tonic" semantics
+
+The trainer carried two related controls that the user kept conflating: a
+`startOnTonic: boolean` flag (force first chord = I/i) and a three-way
+`tonicMode: 'off' | 'root' | 'chord'` (play tonic before progression). The
+user's mental model is the second one only.
+
+- Dropped `startOnTonic` from `TrainerPrefs`, `RoundConfig`, and
+  `generateRound`'s first-chord branch
+- Bumped persistence schema v2 → v3 with `migrateV2toV3` (drops the field
+  without re-emitting on save). v1 → v2 → v3 chain handles all legacy blobs
+- Renamed the segmented control "Tonic preview" → **"Start on tonic"** with
+  options **Off** / **Root note** / **1-3-5-1**
+- Removed the old "Start on tonic (force first chord = I/i)" checkbox from
+  RoundControls
+- Updated TC-ROUND-02/07 to reflect the removed branch (first chord is now
+  always weighted-random)
+
+Commit: `0c5c991 refactor(06-4): drop startOnTonic; tonic preview becomes "Start on tonic" toggle`
+
+### 6.4-2 — Prominent now-playing slot highlight + tonic preview indicator
+
+The previous `ring-2 ring-indigo-500 shadow-lg scale-105` highlight on
+FeedbackPanel cells was too subtle to spot mid-progression. Made it
+unmistakable:
+
+- **Amber-400 ring-4** with ring-offset, amber shadow-xl, scale-110,
+  `animate-pulse`, `z-10 relative` — visible against zinc, emerald, and
+  red cell backgrounds alike
+- Optional **"♪ Tonic"** hint above the slot row that fades in while the
+  optional 1-3-5-1 / root preview fires (`currentChordIndex === -1`),
+  using `aria-hidden` so screen readers don't announce a hidden phantom
+
+Commit: `d5ec703 feat(06-4): prominent slot highlight + tonic preview indicator`
+
+### 6.4-3 / 6.4-4 / 6.4-6 — Roman-numeral keyboard rewrite, Enter advances, R re-wired
+
+Replaced the old `1..9` keyboard scheme (which silently broke on US/macOS
+because `Shift+1` yields `e.key === '!'`, not `'1'`) with a Roman-numeral
+mapping bound on `e.code`:
+
+| Key            | Action                                              |
+| -------------- | --------------------------------------------------- |
+| `1..7`         | I, ii, iii, IV, V, vi, vii° (major-diatonic)        |
+| `Shift+1..7`   | i, II, III, iv, v, VI, VII (inverse quality)        |
+| `b → 2/3/6/7`  | bII, bIII, bVI, bVII (1500 ms prefix window)        |
+| `r` / `R`      | onReplay (re-wired through new hook, still works)   |
+| `n` / `N`      | onNext (revealed)                                   |
+| `Enter`        | onNext (revealed) — Item 4 new                      |
+
+- New pure helper `resolveDegreeToChord(degree, toggled)` returns the
+  preferred toggled chord per degree: root-position triad → any triad →
+  any matching chord, else `null` (silent no-op so the user is never
+  surprised by an unexpected submission)
+- New `II` degree symbol added to chordVocab (union, semitones table,
+  allowed qualities, DEGREE_ORDER) — Shift+2 needed a target. Length of
+  `DEGREE_ORDER` went from 24 → 25; new test sentinel asserts the position
+- New purpose-built `useAnswerKeyboard` hook owns the 'b' state machine
+  (timer + armed flag) and binds on `e.code` so Shift+digit resolves
+  regardless of keyboard layout. Form-element guard matches the existing
+  `useKeyboardShortcuts` convention
+- `AnswerGrid` renders a small **"♭ armed — press 2 / 3 / 6 / 7"** indicator
+  above the grid while the buffer is hot, plus per-button digit hint
+  subscripts driven by the resolver (only on the resolver-preferred
+  button — no duplicates)
+- ChordTrainer adds Enter → next() at the composition root because
+  AnswerGrid is unmounted by the time phase = revealed
+- Tritone substitutions, secondary dominants, and explicit 7th/9th/sus
+  modifier keys are explicitly out of scope per user spec
+
+Commit: `60f406b refactor(06-4): Roman-numeral keyboard mapping with Shift / b-prefix; Enter advances`
+
+### 6.4-5 — Tempo moved to main trainer view
+
+Tempo was buried in the SettingsDrawer's RoundControls but it's the
+second-most-touched control after Play. Pulled it out:
+
+- New `TempoControl` leaf component (compact inline 40..160 BPM slider)
+- ChordTrainer renders `<TempoControl>` between the SessionStatsBar and
+  the prompt/play area; wires it through `setPrefs(p => ({ ...p, tempo }))`
+- Tempo section removed from RoundControls. Tests assert exactly one
+  tempo slider exists across the whole UI, on the main view, with zero
+  in the drawer
+- `TrainerPrefs.tempo` persistence unchanged — pure UI relocation
+
+Commit: `4feb3e3 feat(06-4): Tempo moved from settings drawer to main trainer view`
+
+### 6.4-7 — This SUMMARY rollup (commit only — no code)
+
+### Files changed (6.4)
+
+**Modified:**
+- `src/training/chordVocab.ts` (new `II` degree, `resolveDegreeToChord`)
+- `src/training/persistence.ts` (v2 → v3 migration; drop `startOnTonic` field)
+- `src/training/roundEngine.ts` (drop `startOnTonic` from RoundConfig + first-chord branch)
+- `src/hooks/useTrainer.ts` (no longer passes `startOnTonic` to RoundConfig)
+- `src/components/trainer/RoundControls.tsx` (rename tonic-mode label; drop tempo + startOnTonic-checkbox sections)
+- `src/components/trainer/FeedbackPanel.tsx` (prominent highlight + tonic indicator)
+- `src/components/trainer/AnswerGrid.tsx` (full keyboard rewrite + ♭-armed indicator + new key hints)
+- `src/components/ChordTrainer.tsx` (Enter in revealed; TempoControl on main view)
+
+**Created:**
+- `src/hooks/useAnswerKeyboard.ts` (+ `.test.ts`)
+- `src/components/trainer/TempoControl.tsx` (+ `.test.tsx`)
+
+**Locked-files invariant intact (zero diff across all 6.4 commits):**
+- `src/utils/nashville.ts`
+- `src/hooks/useMetronome.ts`
+- `src/components/Metronome.tsx`
+- `src/components/ScaleExplorer.tsx`
+- `src/hooks/useAudioEngine.ts`
+- `src/components/ChordPlayer.tsx`
+
+### Verification (6.4)
+
+- `npm test` → **684 passed** (was 645 at end of 6.3; +39 new tests)
+- `npm run build` → exits **0**, `dist/` produced
+- `node scripts/trainer-smoke.mjs` → **both Chromium and WebKit pass** with
+  **0 console errors**, all stages green
+  (`navigated → mounted → preset-applied → drawer-closed → play-clicked →
+  sampler-ready → guessing-phase → revealed-phase → idle-returned →
+  screenshot`)
+- `npm run test:e2e` → all **14 steps green** on Chromium against the
+  production app at `http://localhost:5173/`
+- **Real-browser Playwright keyboard drive-through** (Chromium, headless):
+  - TempoControl visible on main view (not in drawer) ✓
+  - Pressing `Digit1` submits "I" into slot 0 ✓
+  - Pressing `b` then `Digit7` submits "bVII" into slot 1 ✓
+  - Pressing `Enter` in revealed phase advances to idle ✓
+  - Zero console errors
+
+### 6.4 commits
+
+1. `refactor(06-4): drop startOnTonic; tonic preview becomes "Start on tonic" toggle` (`0c5c991`)
+2. `feat(06-4): prominent slot highlight + tonic preview indicator` (`d5ec703`)
+3. `refactor(06-4): Roman-numeral keyboard mapping with Shift / b-prefix; Enter advances` (`60f406b`)
+4. `feat(06-4): Tempo moved from settings drawer to main trainer view` (`4feb3e3`)
+5. (this commit) — 6.4 SUMMARY rollup
