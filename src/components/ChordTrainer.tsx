@@ -81,21 +81,23 @@ export function ChordTrainer() {
   const canPlay = trainer.prefs.enabledChords.length >= 2
   const phase = trainer.state.phase
 
-  // Spacebar advances the trainer:
-  //   idle     → play()
-  //   revealed → next()
-  //   playing/guessing → no-op (don't surprise the user mid-flow)
+  // Spacebar / Enter advance the trainer:
+  //   idle     → Space → play()
+  //   revealed → Space or Enter → next()  (Plan 06-4 Item 4 adds Enter)
+  //   playing/guessing → no-op (don't surprise the user mid-flow;
+  //                            guessing-phase Enter is handled by AnswerGrid)
   // useKeyboardShortcuts already suppresses when focus is on input/textarea/contenteditable.
-  const spaceShortcuts = useMemo<ShortcutMap>(() => {
+  const advanceShortcuts = useMemo<ShortcutMap>(() => {
     const m: ShortcutMap = {}
     if (phase === 'idle' && canPlay) {
       m[' '] = () => { void trainer.play() }
     } else if (phase === 'revealed') {
       m[' '] = () => trainer.next()
+      m['Enter'] = () => trainer.next()
     }
     return m
   }, [phase, canPlay, trainer])
-  useKeyboardShortcuts(spaceShortcuts)
+  useKeyboardShortcuts(advanceShortcuts)
 
   return (
     <div className="flex flex-col gap-6 max-w-3xl mx-auto p-6 bg-zinc-900 min-h-screen relative">

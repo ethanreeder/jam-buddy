@@ -12,7 +12,7 @@ export const KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#',
 
 export type DegreeSymbol =
   | 'I' | 'ii' | 'iii' | 'IV' | 'V' | 'vi' | 'vii°'
-  | 'i' | 'ii°' | 'III' | 'iv' | 'v' | 'VI' | 'VII'
+  | 'i' | 'ii°' | 'II' | 'III' | 'iv' | 'v' | 'VI' | 'VII'
   | 'bII' | 'bIII' | 'bVI' | 'bVII'
   | '#iv°'
   | 'V/ii' | 'V/iii' | 'V/IV' | 'V/V' | 'V/vi'
@@ -90,6 +90,10 @@ export const DEGREE_SEMITONES_MAJOR: Record<DegreeSymbol, number> = {
   I: 0, ii: 2, iii: 4, IV: 5, V: 7, vi: 9, 'vii°': 11,
   // Minor diatonic (share map; modal context carried by symbol casing)
   i: 0, 'ii°': 2, III: 3, iv: 5, v: 7, VI: 8, VII: 10,
+  // Plan 06-4 Item 3: II major (Shift+2 keyboard shortcut). Same pitch class
+  // as ii (2 semitones above tonic); the symbol's uppercase carries the
+  // major-quality modal flavor — distinct from the functional V/V analysis.
+  II: 2,
   // Borrowed / chromatic mediants
   bII: 1, bIII: 3, bVI: 8, bVII: 10,
   // Sharp passing diminished
@@ -145,6 +149,8 @@ export const DEGREE_ALLOWED_QUALITIES: Record<DegreeSymbol, ReadonlySet<Quality>
   iv:     MINOR_CONTEXT_QUALITIES,
   v:      MINOR_CONTEXT_QUALITIES,
   'ii°':  DIMINISHED_QUALITIES,
+  // Plan 06-4 Item 3: borrowed major II (Shift+2 shortcut)
+  II:     MAJOR_CONTEXT_QUALITIES,
   // Borrowed / chromatic
   bII:    MAJOR_CONTEXT_QUALITIES,
   bIII:   MAJOR_CONTEXT_QUALITIES,
@@ -337,7 +343,7 @@ export function chordIntervalsFromRoot(quality: Quality, inversion: Inversion): 
  */
 export const DEGREE_ORDER: readonly DegreeSymbol[] = [
   'I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°',
-  'i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII',
+  'i', 'ii°', 'II', 'III', 'iv', 'v', 'VI', 'VII',
   'bII', 'bIII', 'bVI', 'bVII',
   '#iv°',
   'V/ii', 'V/iii', 'V/IV', 'V/V', 'V/vi',
@@ -369,4 +375,40 @@ export function compareChords(a: Chord, b: Chord): number {
   const qB = QUALITY_ORDER.indexOf(b.quality)
   if (qA !== qB) return qA - qB
   return a.inversion - b.inversion
+}
+
+// ─── Triad-quality detection (Plan 06-4 Item 3 keyboard resolver) ────────────
+
+/**
+ * Triad qualities — 3-note "default" chord families used by the answer-grid
+ * keyboard resolver to prefer plain triads over 7th/9th/sus variants when
+ * multiple chords on the same degree are toggled on.
+ */
+const TRIAD_QUALITIES: ReadonlySet<Quality> = new Set<Quality>(['maj', 'min', 'dim', 'aug'])
+
+/**
+ * Resolve a DegreeSymbol against the toggled chord set, returning the best
+ * "default" Chord to submit as a guess. Preference order (Plan 06-4 Item 3):
+ *
+ *   1. Triad (maj/min/dim/aug) at root inversion
+ *   2. Any triad (any inversion)
+ *   3. Any matching chord (lowest-inversion first via compareChords)
+ *
+ * Returns null when no toggled chord matches the degree — the keypress is a
+ * no-op in that case (don't surprise the user with an unexpected submission).
+ */
+export function resolveDegreeToChord(degree: DegreeSymbol, toggled: readonly Chord[]): Chord | null {
+  const matches = toggled.filter(c => c.degree === degree)
+  if (matches.length === 0) return null
+
+  // 1. Triad at root inversion
+  const triadRoot = matches.find(c => TRIAD_QUALITIES.has(c.quality) && c.inversion === 0)
+  if (triadRoot !== undefined) return triadRoot
+
+  // 2. Any triad
+  const anyTriad = matches.find(c => TRIAD_QUALITIES.has(c.quality))
+  if (anyTriad !== undefined) return anyTriad
+
+  // 3. Any chord (stable order via compareChords)
+  return [...matches].sort(compareChords)[0]
 }

@@ -12,6 +12,7 @@ import {
   QUALITY_ORDER,
   compareChords,
   DEGREE_SEMITONES_MAJOR,
+  resolveDegreeToChord,
 } from './chordVocab'
 import type { Chord, DegreeSymbol, Quality } from './chordVocab'
 
@@ -213,16 +214,18 @@ describe('TC-VOCAB-08: chordRootPitch reference values', () => {
 
 // ─── TC-VOCAB-09: DEGREE_ORDER + QUALITY_ORDER + compareChords (plan 04-03) ──
 describe('TC-VOCAB-09: DEGREE_ORDER + compareChords', () => {
-  it('DEGREE_ORDER.length === 24 (matches DegreeSymbol union)', () => {
-    expect(DEGREE_ORDER.length).toBe(24)
+  it('DEGREE_ORDER.length === 25 (matches DegreeSymbol union, +II added in 06-4)', () => {
+    expect(DEGREE_ORDER.length).toBe(25)
   })
 
   it('DEGREE_ORDER sentinel positions match the union order', () => {
     expect(DEGREE_ORDER[0]).toBe('I')
     expect(DEGREE_ORDER[6]).toBe('vii°')
     expect(DEGREE_ORDER[7]).toBe('i')
-    expect(DEGREE_ORDER[18]).toBe('#iv°')
-    expect(DEGREE_ORDER[23]).toBe('V/vi')
+    // Plan 06-4 Item 3: II slotted between ii° and III in the minor-context group.
+    expect(DEGREE_ORDER[9]).toBe('II')
+    expect(DEGREE_ORDER[19]).toBe('#iv°')
+    expect(DEGREE_ORDER[24]).toBe('V/vi')
   })
 
   it('every DegreeSymbol from DEGREE_SEMITONES_MAJOR appears in DEGREE_ORDER exactly once', () => {
@@ -289,5 +292,52 @@ describe('TC-VOCAB-09: DEGREE_ORDER + compareChords', () => {
     expect(sorted[2]).toEqual({ degree: 'ii', quality: 'min', inversion: 0 })
     expect(sorted[3]).toEqual({ degree: 'V', quality: 'dom7', inversion: 0 })
     expect(sorted[4]).toEqual({ degree: 'V', quality: 'dom7', inversion: 1 })
+  })
+})
+
+// ─── Plan 06-4 Item 3: resolveDegreeToChord (keyboard resolver) ───────────────
+
+describe('resolveDegreeToChord', () => {
+  const I_MAJ: Chord = { degree: 'I', quality: 'maj', inversion: 0 }
+  const I_MAJ_INV1: Chord = { degree: 'I', quality: 'maj', inversion: 1 }
+  const I_MAJ7: Chord = { degree: 'I', quality: 'maj7', inversion: 0 }
+  const ii_MIN: Chord = { degree: 'ii', quality: 'min', inversion: 0 }
+  const V_DOM7: Chord = { degree: 'V', quality: 'dom7', inversion: 0 }
+
+  it('returns null when no chord on that degree is toggled', () => {
+    expect(resolveDegreeToChord('IV', [I_MAJ, V_DOM7])).toBeNull()
+  })
+
+  it('prefers root-inversion triad (preference 1)', () => {
+    expect(resolveDegreeToChord('I', [I_MAJ_INV1, I_MAJ, I_MAJ7])).toBe(I_MAJ)
+  })
+
+  it('falls back to any triad when no root-inversion triad exists (preference 2)', () => {
+    expect(resolveDegreeToChord('I', [I_MAJ_INV1, I_MAJ7])).toBe(I_MAJ_INV1)
+  })
+
+  it('falls back to any matching chord when no triad exists (preference 3)', () => {
+    expect(resolveDegreeToChord('I', [I_MAJ7])).toBe(I_MAJ7)
+  })
+
+  it('handles all 7 plain major-diatonic degrees', () => {
+    const set: Chord[] = [
+      { degree: 'I', quality: 'maj', inversion: 0 },
+      { degree: 'ii', quality: 'min', inversion: 0 },
+      { degree: 'iii', quality: 'min', inversion: 0 },
+      { degree: 'IV', quality: 'maj', inversion: 0 },
+      { degree: 'V', quality: 'maj', inversion: 0 },
+      { degree: 'vi', quality: 'min', inversion: 0 },
+      { degree: 'vii°', quality: 'dim', inversion: 0 },
+    ]
+    for (const c of set) {
+      expect(resolveDegreeToChord(c.degree, set)).toEqual(c)
+    }
+  })
+
+  it('discriminates between plain and Shift-inverse degrees on the same root', () => {
+    const both: Chord[] = [ii_MIN, { degree: 'II', quality: 'maj', inversion: 0 }]
+    expect(resolveDegreeToChord('ii', both)).toBe(both[0])
+    expect(resolveDegreeToChord('II', both)).toBe(both[1])
   })
 })

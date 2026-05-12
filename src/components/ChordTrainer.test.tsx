@@ -176,10 +176,14 @@ describe('ChordTrainer', () => {
     expect(next.enabledChords.length).toBe(6)
   })
 
-  // ─── Spacebar shortcut (Plan 06-2 Item 1) ────────────────────────────────────
-  describe('spacebar advances the trainer', () => {
+  // ─── Spacebar shortcut (Plan 06-2 Item 1) + Enter (Plan 06-4 Item 4) ─────────
+  describe('spacebar / Enter advance the trainer', () => {
     function dispatchSpace(): void {
       const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+      window.dispatchEvent(event)
+    }
+    function dispatchEnter(): void {
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
       window.dispatchEvent(event)
     }
 
@@ -229,6 +233,31 @@ describe('ChordTrainer', () => {
       render(<ChordTrainer />)
       dispatchSpace()
       expect(mock.play).not.toHaveBeenCalled()
+    })
+
+    // Plan 06-4 Item 4: Enter advances when revealed.
+    it('revealed phase: pressing Enter calls next()', () => {
+      const mock = makeMockTrainer({ state: { ...initialTrainerState, phase: 'revealed' } })
+      vi.mocked(useTrainer).mockReturnValue(mock)
+      render(<ChordTrainer />)
+      dispatchEnter()
+      expect(mock.next).toHaveBeenCalledTimes(1)
+    })
+
+    it('idle phase: pressing Enter is a no-op (only Space starts playback)', () => {
+      const mock = makeMockTrainer({ state: { ...initialTrainerState, phase: 'idle' } })
+      vi.mocked(useTrainer).mockReturnValue(mock)
+      render(<ChordTrainer />)
+      dispatchEnter()
+      expect(mock.play).not.toHaveBeenCalled()
+    })
+
+    it('guessing phase: pressing Enter is a no-op at the ChordTrainer level', () => {
+      const mock = makeMockTrainer({ state: { ...initialTrainerState, phase: 'guessing' } })
+      vi.mocked(useTrainer).mockReturnValue(mock)
+      render(<ChordTrainer />)
+      dispatchEnter()
+      expect(mock.next).not.toHaveBeenCalled()
     })
   })
 })
