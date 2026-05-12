@@ -167,8 +167,8 @@ describe('FeedbackPanel', () => {
       slots: round.chords.map(() => ({ userGuess: null })),
     })
     render(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: 1 }} />)
-    expect(screen.getByTestId('feedback-slot-1').className).toMatch(/ring-indigo-500/)
-    expect(screen.getByTestId('feedback-slot-0').className).not.toMatch(/ring-indigo-500/)
+    expect(screen.getByTestId('feedback-slot-1').className).toMatch(/ring-amber-400/)
+    expect(screen.getByTestId('feedback-slot-0').className).not.toMatch(/ring-amber-400/)
   })
 
   it('now-playing highlight hops cells as currentChordIndex changes 0 → 1 → 2', () => {
@@ -182,11 +182,40 @@ describe('FeedbackPanel', () => {
     const { rerender } = render(
       <FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: 0 }} />
     )
-    expect(screen.getByTestId('feedback-slot-0').className).toMatch(/ring-indigo-500/)
+    expect(screen.getByTestId('feedback-slot-0').className).toMatch(/ring-amber-400/)
 
     rerender(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: 1 }} />)
-    expect(screen.getByTestId('feedback-slot-0').className).not.toMatch(/ring-indigo-500/)
-    expect(screen.getByTestId('feedback-slot-1').className).toMatch(/ring-indigo-500/)
+    expect(screen.getByTestId('feedback-slot-0').className).not.toMatch(/ring-amber-400/)
+    expect(screen.getByTestId('feedback-slot-1').className).toMatch(/ring-amber-400/)
+  })
+
+  it('now-playing cell carries the prominent highlight classes (Plan 06-4 Item 2)', () => {
+    const round = makeRound([I_MAJ, IV_MAJ])
+    const state = makeState({
+      phase: 'playing',
+      round,
+      currentSlot: 0,
+      slots: round.chords.map(() => ({ userGuess: null })),
+    })
+    render(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: 0 }} />)
+    const cell = screen.getByTestId('feedback-slot-0')
+    expect(cell.className).toMatch(/ring-amber-400/)
+    expect(cell.className).toMatch(/scale-110/)
+    expect(cell.className).toMatch(/animate-pulse/)
+    expect(cell.className).toMatch(/shadow-amber-400/)
+  })
+
+  it('currentChordIndex === null (idle / not playing) renders no active highlight', () => {
+    const round = makeRound([I_MAJ, IV_MAJ])
+    const state = makeState({
+      phase: 'guessing',
+      round,
+      currentSlot: 0,
+      slots: round.chords.map(() => ({ userGuess: null })),
+    })
+    render(<FeedbackPanel state={state} playback={{ isPlaying: false, currentChordIndex: null }} />)
+    expect(screen.getByTestId('feedback-slot-0').className).not.toMatch(/ring-amber-400/)
+    expect(screen.getByTestId('feedback-slot-1').className).not.toMatch(/ring-amber-400/)
   })
 
   it('currentChordIndex === -1 (tonic preview) does NOT mark any slot as now-playing', () => {
@@ -198,7 +227,34 @@ describe('FeedbackPanel', () => {
       slots: round.chords.map(() => ({ userGuess: null })),
     })
     render(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: -1 }} />)
-    expect(screen.getByTestId('feedback-slot-0').className).not.toMatch(/ring-indigo-500/)
-    expect(screen.getByTestId('feedback-slot-1').className).not.toMatch(/ring-indigo-500/)
+    expect(screen.getByTestId('feedback-slot-0').className).not.toMatch(/ring-amber-400/)
+    expect(screen.getByTestId('feedback-slot-1').className).not.toMatch(/ring-amber-400/)
+  })
+
+  it('currentChordIndex === -1 + isPlaying → "♪ Tonic" indicator is visible (Plan 06-4 Item 2)', () => {
+    const round = makeRound([I_MAJ, IV_MAJ])
+    const state = makeState({
+      phase: 'playing',
+      round,
+      currentSlot: 0,
+      slots: round.chords.map(() => ({ userGuess: null })),
+    })
+    render(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: -1 }} />)
+    const indicator = screen.getByTestId('tonic-preview-indicator')
+    expect(indicator.textContent).toMatch(/tonic/i)
+    expect(indicator.className).toMatch(/opacity-100/)
+  })
+
+  it('currentChordIndex !== -1 hides the "♪ Tonic" indicator (opacity-0)', () => {
+    const round = makeRound([I_MAJ, IV_MAJ])
+    const state = makeState({
+      phase: 'playing',
+      round,
+      currentSlot: 0,
+      slots: round.chords.map(() => ({ userGuess: null })),
+    })
+    render(<FeedbackPanel state={state} playback={{ isPlaying: true, currentChordIndex: 0 }} />)
+    const indicator = screen.getByTestId('tonic-preview-indicator')
+    expect(indicator.className).toMatch(/opacity-0/)
   })
 })

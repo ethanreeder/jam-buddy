@@ -29,12 +29,17 @@ interface FeedbackPanelProps {
   onPlayChord?: (chord: Chord) => void
 }
 
-const CELL_BASE = 'min-w-20 min-h-20 px-3 py-2 rounded-lg flex flex-col items-center justify-center font-medium border-2'
+const CELL_BASE = 'min-w-20 min-h-20 px-3 py-2 rounded-lg flex flex-col items-center justify-center font-medium border-2 transition-transform duration-150'
 const CELL_EMPTY = 'border-zinc-700 bg-zinc-900 text-zinc-600'
 const CELL_ACTIVE = 'border-indigo-500 bg-zinc-800 text-zinc-200 animate-pulse'
 const CELL_CORRECT = 'border-emerald-500 bg-emerald-950/30 text-emerald-200'
 const CELL_WRONG = 'border-red-500 bg-red-950/30 text-red-200'
-const NOW_PLAYING_RING = 'ring-2 ring-indigo-500 shadow-lg shadow-indigo-500/30 scale-105'
+// Plan 06-4 Item 2: make the now-playing highlight unmistakable.
+//   - Strong amber ring (visible against any cell color)
+//   - Amber-tinted glow
+//   - 1.10× scale (was 1.05×)
+//   - Loud `animate-pulse` overlaid on top of the cell's base color
+const NOW_PLAYING_RING = 'ring-4 ring-amber-400 ring-offset-2 ring-offset-zinc-900 shadow-xl shadow-amber-400/40 scale-110 animate-pulse z-10 relative'
 
 export function FeedbackPanel({ state, playback, onPlayChord }: FeedbackPanelProps) {
   if (state.round === null) {
@@ -42,9 +47,24 @@ export function FeedbackPanel({ state, playback, onPlayChord }: FeedbackPanelPro
   }
   const round = state.round
   const phase = state.phase
+  // Plan 06-4 Item 2: tonic preview hint above the slot row.
+  // The TrainerCore sets currentChordIndex = -1 while the optional 1-3-5-1
+  // or root preview is firing, before any progression chord plays.
+  const isTonicPreviewActive = playback.currentChordIndex === -1 && playback.isPlaying
 
   return (
-    <div className="bg-zinc-800/50 rounded-xl p-4 flex gap-3 flex-wrap justify-center">
+    <div className="flex flex-col items-center gap-2">
+      <div
+        className={
+          'text-xs uppercase tracking-widest text-amber-400 transition-opacity duration-150 ' +
+          (isTonicPreviewActive ? 'opacity-100' : 'opacity-0')
+        }
+        data-testid="tonic-preview-indicator"
+        aria-hidden={!isTonicPreviewActive}
+      >
+        ♪ Tonic
+      </div>
+      <div className="bg-zinc-800/50 rounded-xl p-4 flex gap-3 flex-wrap justify-center">
       {round.chords.map((actual, i) => {
         const slot = state.slots[i]
         const isNowPlaying = playback.currentChordIndex === i
@@ -117,6 +137,7 @@ export function FeedbackPanel({ state, playback, onPlayChord }: FeedbackPanelPro
           </div>
         )
       })}
+      </div>
     </div>
   )
 }
