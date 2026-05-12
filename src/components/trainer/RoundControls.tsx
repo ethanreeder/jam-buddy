@@ -8,6 +8,9 @@
 // "Start on tonic" — off / root note / 1-3-5-1 — and now represents the only
 // "start on tonic" idea the user has.
 //
+// Plan 06-4 Item 5: the Tempo slider lives on the main trainer view
+// (TempoControl) so the user can adjust BPM without opening the drawer.
+//
 // REQ coverage: implicit-but-required (Spec § user flow).
 // REQ ANSWER (Safari hint): renders the OGG/Safari guitar limitation note BELOW
 // the Instrument segmented control when isSafari() returns true.
@@ -118,23 +121,7 @@ export function RoundControls({ value, onChange }: RoundControlsProps) {
         </div>
       </section>
 
-      {/* ── 4. Tempo slider 40..160 BPM ──────────────────────────────── */}
-      <section className={SECTION}>
-        <label htmlFor="rc-tempo-slider" className={LABEL}>Tempo</label>
-        <div className="flex items-center gap-3">
-          <input
-            id="rc-tempo-slider"
-            type="range"
-            min={40}
-            max={160}
-            step={1}
-            value={value.tempo}
-            onChange={e => set('tempo', Number(e.target.value))}
-            className={SLIDER}
-          />
-          <span className={VALUE_TEXT}>{value.tempo} BPM</span>
-        </div>
-      </section>
+      {/* Plan 06-4 Item 5: Tempo slider lives on the main trainer view now. */}
 
       {/* ── 4b. Base octave stepper (Plan 06-2 Item 4) ─────────────────── */}
       <section className={SECTION}>

@@ -26,6 +26,7 @@ import { SessionStatsBar } from './trainer/SessionStatsBar'
 import { ComparisonPanel } from './trainer/ComparisonPanel'
 import { PostCheckChordStrip } from './trainer/PostCheckChordStrip'
 import { SettingsDrawer } from './trainer/SettingsDrawer'
+import { TempoControl } from './trainer/TempoControl'
 import { emptyStatsStore } from '../training/stats'
 import { saveTrainerData } from '../training/persistence'
 import { chordKey, type Chord } from '../training/chordVocab'
@@ -115,6 +116,14 @@ export function ChordTrainer() {
       </header>
 
       <SessionStatsBar sessionStats={trainer.state.sessionStats} />
+
+      {/* Plan 06-4 Item 5: Tempo lives on the main view, not in the drawer. */}
+      <div className="flex justify-center">
+        <TempoControl
+          value={trainer.prefs.tempo}
+          onChange={tempo => trainer.setPrefs(p => ({ ...p, tempo }))}
+        />
+      </div>
 
       {/* Prompt + slot row */}
       <section className="flex flex-col items-center gap-4">

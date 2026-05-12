@@ -116,19 +116,11 @@ describe('RoundControls', () => {
     expect(updater(prefs)).toEqual({ ...prefs, length: 6 })
   })
 
-  // Test 4: Tempo slider
-  it('Test 4: changing Tempo slider to 120 produces updater with tempo=120', async () => {
-    const onChange = vi.fn()
-    const prefs = getPrefs()
-    render(<RoundControls value={prefs} onChange={onChange} />)
-    const slider = screen.getByLabelText(/tempo/i) as HTMLInputElement
-    expect(slider.type).toBe('range')
-    expect(slider.min).toBe('40')
-    expect(slider.max).toBe('160')
-    const { fireEvent } = await import('@testing-library/react')
-    fireEvent.change(slider, { target: { value: '120' } })
-    const updater = onChange.mock.calls[0][0] as (p: TrainerPrefs) => TrainerPrefs
-    expect(updater(prefs)).toEqual({ ...prefs, tempo: 120 })
+  // Plan 06-4 Item 5: Tempo moved to the main trainer view (TempoControl).
+  // RoundControls no longer renders a tempo slider — see TempoControl.test.tsx.
+  it('Test 4: RoundControls does NOT render a tempo slider (Plan 06-4 Item 5)', () => {
+    render(<RoundControls value={getPrefs()} onChange={vi.fn()} />)
+    expect(screen.queryByLabelText(/tempo/i)).not.toBeInTheDocument()
   })
 
   // Test 5: Instrument segmented + Safari note
@@ -182,7 +174,8 @@ describe('RoundControls', () => {
     expect(screen.getByRole('group', { name: /start on tonic/i })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /key mode/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/length/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/tempo/i)).toBeInTheDocument()
+    // Tempo lives on the main view (TempoControl) post-06-4 Item 5.
+    expect(screen.queryByLabelText(/tempo/i)).not.toBeInTheDocument()
     expect(screen.getByRole('group', { name: /base octave/i })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /instrument/i })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /adaptive/i })).toBeInTheDocument()

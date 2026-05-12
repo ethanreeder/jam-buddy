@@ -42,13 +42,27 @@ describe('ChordTrainer', () => {
     vi.mocked(useTrainer).mockReturnValue(makeMockTrainer())
   })
 
-  it('Test 1: main view exposes RoundPlayer + SessionStatsBar + gear icon', () => {
+  it('Test 1: main view exposes RoundPlayer + SessionStatsBar + gear icon + TempoControl', () => {
     render(<ChordTrainer />)
     expect(screen.getByRole('button', { name: /^play$/i })).toBeInTheDocument()
     expect(screen.getByTestId('stat-correct')).toBeInTheDocument()
     expect(screen.getByTestId('stat-total')).toBeInTheDocument()
     expect(screen.getByTestId('stat-accuracy')).toBeInTheDocument()
     expect(screen.getByTestId('open-settings')).toBeInTheDocument()
+    // Plan 06-4 Item 5: Tempo lives on the main view now.
+    expect(screen.getByTestId('tempo-control')).toBeInTheDocument()
+  })
+
+  it('Test 1c: tempo slider on the main view drives setPrefs with the new tempo', () => {
+    const mock = makeMockTrainer()
+    vi.mocked(useTrainer).mockReturnValue(mock)
+    render(<ChordTrainer />)
+    const slider = screen.getByLabelText(/tempo/i) as HTMLInputElement
+    fireEvent.change(slider, { target: { value: '120' } })
+    expect(mock.setPrefs).toHaveBeenCalledTimes(1)
+    const updater = vi.mocked(mock.setPrefs).mock.calls[0][0]
+    const next = updater(mock.prefs)
+    expect(next.tempo).toBe(120)
   })
 
   it('Test 1b: drawer (when opened) exposes ChordSetPanel + RoundControls + StatsView', async () => {
@@ -61,6 +75,10 @@ describe('ChordTrainer', () => {
     expect(screen.getByRole('button', { name: /1-3-5-1/i })).toBeInTheDocument()
     // StatsView — Reset stats
     expect(screen.getByRole('button', { name: /reset stats/i })).toBeInTheDocument()
+    // Plan 06-4 Item 5: tempo slider is NOT in the drawer — only one tempo
+    // slider total, the one on the main view.
+    const tempoSliders = screen.getAllByLabelText(/tempo/i)
+    expect(tempoSliders).toHaveLength(1)
   })
 
   it('clicking the gear opens the settings drawer (panel slides in)', async () => {
