@@ -1,11 +1,14 @@
 // src/components/trainer/RoundControls.tsx — Plan 04-02 Task 2.
 //
-// Stateless leaf component: 7 prefs controls (tonic preview, key mode + fixedKey,
-// length slider, tempo slider, instrument, adaptive weighting checkbox, start
-// on tonic checkbox). Edits flow exclusively through the onChange(updater) callback;
-// the component does NOT own any prefs state.
+// Stateless leaf component. Edits flow exclusively through the onChange(updater)
+// callback; the component does NOT own any prefs state.
 //
-// REQ coverage: implicit-but-required (Spec § user flow — 7 controls).
+// Plan 06-4 Item 1: the previous "Start on tonic" checkbox (which forced first
+// chord = I/i) is gone. The "Tonic preview" segmented control was renamed to
+// "Start on tonic" — off / root note / 1-3-5-1 — and now represents the only
+// "start on tonic" idea the user has.
+//
+// REQ coverage: implicit-but-required (Spec § user flow).
 // REQ ANSWER (Safari hint): renders the OGG/Safari guitar limitation note BELOW
 // the Instrument segmented control when isSafari() returns true.
 //
@@ -52,17 +55,17 @@ export function RoundControls({ value, onChange }: RoundControlsProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* ── 1. Tonic preview ──────────────────────────────────────────── */}
+      {/* ── 1. Start on tonic (formerly "Tonic preview" — Plan 06-4 Item 1) ── */}
       <section className={SECTION}>
-        <span className={LABEL}>Tonic preview</span>
-        <div className="flex gap-2" role="group" aria-label="Tonic preview">
+        <span className={LABEL}>Start on tonic</span>
+        <div className="flex gap-2" role="group" aria-label="Start on tonic">
           {(['off', 'root', 'chord'] as const).map(mode => (
             <button
               key={mode}
               onClick={() => set('tonicMode', mode)}
               className={value.tonicMode === mode ? SEG_ON : SEG_OFF}
             >
-              {mode === 'chord' ? '1-3-5-octave' : mode === 'root' ? 'Root' : 'Off'}
+              {mode === 'chord' ? '1-3-5-1' : mode === 'root' ? 'Root note' : 'Off'}
             </button>
           ))}
         </div>
@@ -200,18 +203,11 @@ export function RoundControls({ value, onChange }: RoundControlsProps) {
         </label>
       </section>
 
-      {/* ── 7. Start on tonic checkbox ───────────────────────────────── */}
-      <section className={SECTION}>
-        <label className={CHECKBOX_ROW}>
-          <input
-            type="checkbox"
-            checked={value.startOnTonic}
-            onChange={e => set('startOnTonic', e.target.checked)}
-            className="accent-indigo-500"
-          />
-          Start on tonic (force first chord = I/i)
-        </label>
-      </section>
+      {/*
+        Plan 06-4 Item 1: the old "Start on tonic (force first chord = I/i)"
+        checkbox was removed and the meaning of "start on tonic" consolidated
+        into the segmented control at the top of this drawer.
+      */}
     </div>
   )
 }

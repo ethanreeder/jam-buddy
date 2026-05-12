@@ -57,8 +57,8 @@ describe('ChordTrainer', () => {
     await user.click(screen.getByTestId('open-settings'))
     // ChordSetPanel — counter text
     expect(screen.getByText(/chords selected/i)).toBeInTheDocument()
-    // RoundControls — 1-3-5-octave button
-    expect(screen.getByRole('button', { name: /1-3-5-octave/i })).toBeInTheDocument()
+    // RoundControls — 1-3-5-1 button (Plan 06-4 Item 1 rename)
+    expect(screen.getByRole('button', { name: /1-3-5-1/i })).toBeInTheDocument()
     // StatsView — Reset stats
     expect(screen.getByRole('button', { name: /reset stats/i })).toBeInTheDocument()
   })

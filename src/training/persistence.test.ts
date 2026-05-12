@@ -6,6 +6,7 @@ import {
   DEFAULT_BASE_OCTAVE,
   defaults,
   migrateV1toV2,
+  migrateV2toV3,
   serialize,
   parse,
   loadTrainerDataWith,
@@ -41,8 +42,8 @@ describe('persistence constants', () => {
     expect(STORAGE_KEY).toBe('jam-buddy.trainer')
   })
 
-  it('CURRENT_VERSION is 2 (Plan 06-2 — baseOctave added to TrainerPrefs)', () => {
-    expect(CURRENT_VERSION).toBe(2)
+  it('CURRENT_VERSION is 3 (Plan 06-4 — startOnTonic dropped from TrainerPrefs)', () => {
+    expect(CURRENT_VERSION).toBe(3)
   })
 
   it('DEFAULT_BASE_OCTAVE is 4 (middle octave per MIDI convention)', () => {
@@ -73,7 +74,7 @@ describe('v1 → v2 migration', () => {
     const migrated = migrateV1toV2(v1Prefs)
     expect(migrated.baseOctave).toBe(DEFAULT_BASE_OCTAVE)
     expect(migrated.baseOctave).toBe(4)
-    // All other fields preserved
+    // All other fields preserved (v2 shape — startOnTonic is still present here)
     expect(migrated.enabledChords).toEqual(v1Prefs.enabledChords)
     expect(migrated.instrument).toBe(v1Prefs.instrument)
     expect(migrated.tonicMode).toBe(v1Prefs.tonicMode)
@@ -85,7 +86,28 @@ describe('v1 → v2 migration', () => {
     expect(migrated.startOnTonic).toBe(v1Prefs.startOnTonic)
   })
 
-  it('parse() applies v1→v2 migration when blob.version === 1', () => {
+  it('migrateV2toV3: drops startOnTonic from v2 prefs (Plan 06-4 Item 1)', () => {
+    const v2Prefs = {
+      enabledChords: [{ degree: 'I' as const, quality: 'maj' as const, inversion: 0 as const }],
+      instrument: 'piano' as const,
+      tonicMode: 'chord' as const,
+      keyMode: 'fixed' as const,
+      fixedKey: 'C',
+      length: 4,
+      tempo: 90,
+      adaptiveWeighting: false,
+      startOnTonic: true,
+      baseOctave: 4,
+    }
+    const migrated = migrateV2toV3(v2Prefs)
+    expect('startOnTonic' in migrated).toBe(false)
+    // All other fields preserved
+    expect(migrated.tonicMode).toBe('chord')
+    expect(migrated.baseOctave).toBe(4)
+    expect(migrated.fixedKey).toBe('C')
+  })
+
+  it('parse() applies v1→v2→v3 migration chain when blob.version === 1', () => {
     const v1Blob = JSON.stringify({
       version: 1,
       prefs: {
@@ -104,10 +126,37 @@ describe('v1 → v2 migration', () => {
     const result = parse(v1Blob)
     expect(result).not.toBeNull()
     expect((result!.prefs as TrainerPrefs).baseOctave).toBe(4)
-    // v1-migrated prefs preserve everything else verbatim
+    // v3 prefs drop startOnTonic
+    expect('startOnTonic' in result!.prefs).toBe(false)
+    // Other fields preserved
     expect(result!.prefs.tempo).toBe(120)
     expect(result!.prefs.fixedKey).toBe('D#')
-    expect(result!.prefs.startOnTonic).toBe(true)
+    expect(result!.prefs.tonicMode).toBe('root')
+  })
+
+  it('parse() applies v2→v3 migration when blob.version === 2', () => {
+    const v2Blob = JSON.stringify({
+      version: 2,
+      prefs: {
+        enabledChords: [{ degree: 'I', quality: 'maj', inversion: 0 }],
+        instrument: 'guitar',
+        tonicMode: 'chord',
+        keyMode: 'fixed',
+        fixedKey: 'F',
+        length: 5,
+        tempo: 110,
+        adaptiveWeighting: false,
+        startOnTonic: true,
+        baseOctave: 5,
+      },
+      stats: { entries: {} },
+    })
+    const result = parse(v2Blob)
+    expect(result).not.toBeNull()
+    expect('startOnTonic' in result!.prefs).toBe(false)
+    expect(result!.prefs.baseOctave).toBe(5)
+    expect(result!.prefs.tempo).toBe(110)
+    expect(result!.prefs.tonicMode).toBe('chord')
   })
 
   it('loadTrainerDataWith returns migrated prefs (no warn) when storage holds a v1 blob', () => {
@@ -132,7 +181,34 @@ describe('v1 → v2 migration', () => {
     }
     const result = loadTrainerDataWith(stub)
     expect(result.prefs.baseOctave).toBe(4)
+    expect('startOnTonic' in result.prefs).toBe(false)
     // v1 migration is a successful path — no warn fired
+    expect(warnSpy).not.toHaveBeenCalled()
+  })
+
+  it('loadTrainerDataWith returns migrated prefs (no warn) when storage holds a v2 blob', () => {
+    const v2Blob = JSON.stringify({
+      version: 2,
+      prefs: {
+        enabledChords: [{ degree: 'I', quality: 'maj', inversion: 0 }],
+        instrument: 'piano',
+        tonicMode: 'chord',
+        keyMode: 'fixed',
+        fixedKey: 'C',
+        length: 4,
+        tempo: 90,
+        adaptiveWeighting: false,
+        startOnTonic: false,
+        baseOctave: 4,
+      },
+      stats: { entries: {} },
+    })
+    const stub: Pick<Storage, 'getItem' | 'setItem'> = {
+      getItem: () => v2Blob,
+      setItem: () => {},
+    }
+    const result = loadTrainerDataWith(stub)
+    expect('startOnTonic' in result.prefs).toBe(false)
     expect(warnSpy).not.toHaveBeenCalled()
   })
 

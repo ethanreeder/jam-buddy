@@ -11,8 +11,11 @@ export const STORAGE_KEY = 'jam-buddy.trainer'
  *
  * v1 → v2 (Plan 06-2 Item 4): added `baseOctave: number` to TrainerPrefs.
  * Migration stamps existing v1 prefs with `baseOctave: 4` (middle octave).
+ *
+ * v2 → v3 (Plan 06-4 Item 1): removed `startOnTonic: boolean` from TrainerPrefs.
+ * Migration drops the field (ignored on read; never re-emitted on save).
  */
-export const CURRENT_VERSION = 2 as const
+export const CURRENT_VERSION = 3 as const
 
 /** Default baseOctave for new installs and v1→v2 migration (middle octave). */
 export const DEFAULT_BASE_OCTAVE = 4 as const
@@ -28,7 +31,6 @@ export interface TrainerPrefs {
   length: number
   tempo: number
   adaptiveWeighting: boolean
-  startOnTonic: boolean
   /** Octave where the chord root sits. Plan 06-2: range 2..6, default 4. */
   baseOctave: number
 }
@@ -53,6 +55,20 @@ interface TrainerPrefsV1 {
   startOnTonic: boolean
 }
 
+/** Pre-v3 (v2) prefs shape — used only for the v2→v3 migration. */
+interface TrainerPrefsV2 {
+  enabledChords: Chord[]
+  instrument: 'piano' | 'guitar'
+  tonicMode: 'off' | 'root' | 'chord'
+  keyMode: 'fixed' | 'random'
+  fixedKey: string
+  length: number
+  tempo: number
+  adaptiveWeighting: boolean
+  startOnTonic: boolean
+  baseOctave: number
+}
+
 // ─── Pure-logic core ──────────────────────────────────────────────────────────
 
 /**
@@ -74,7 +90,6 @@ export function defaults(): { prefs: TrainerPrefs; stats: StatsStore } {
     length: 4,
     tempo: 90,
     adaptiveWeighting: false,
-    startOnTonic: false,
     baseOctave: DEFAULT_BASE_OCTAVE,
   }
   return { prefs, stats: emptyStatsStore() }
@@ -86,9 +101,26 @@ export function defaults(): { prefs: TrainerPrefs; stats: StatsStore } {
  * The v1 codebase used a hardcoded BASE_OCTAVE=3 in useTrainer.ts, but the user's
  * intent for "middle octave" is 4 — so the migration target is 4, not 3. Existing
  * users will hear chords one octave higher than before; that's the point.
+ *
+ * Returns a v2-shaped object (still carries the legacy `startOnTonic` field);
+ * the caller chains migrateV2toV3 to strip it.
  */
-export function migrateV1toV2(v1: TrainerPrefsV1): TrainerPrefs {
+export function migrateV1toV2(v1: TrainerPrefsV1): TrainerPrefsV2 {
   return { ...v1, baseOctave: DEFAULT_BASE_OCTAVE }
+}
+
+/**
+ * Migrate a v2 prefs blob to v3 by dropping the obsolete `startOnTonic` field.
+ *
+ * Plan 06-4 Item 1: "Start on tonic" was conflated with the tonic preview.
+ * The flag that forced first chord = I/i is gone; the three-way tonicMode
+ * (off | root | chord) survives and is relabeled as "Start on tonic" in UI.
+ */
+export function migrateV2toV3(v2: TrainerPrefsV2): TrainerPrefs {
+  // Destructure to drop startOnTonic without retaining a reference to it.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { startOnTonic: _drop, ...rest } = v2
+  return rest
 }
 
 /**
@@ -107,8 +139,9 @@ export function serialize(prefs: TrainerPrefs, stats: StatsStore): string {
  *   The caller (I/O wrapper) is responsible for catching and resetting.
  * - Returns null when the stored version is unknown (older than the migration
  *   chain handles, or newer than CURRENT_VERSION) so the caller resets to defaults.
- * - On v1: applies migrateV1toV2 (Plan 06-2 Item 4) and returns the upgraded blob.
- * - On v2 (current): returns { prefs, stats } as-is.
+ * - On v1: applies migrateV1toV2 then migrateV2toV3 and returns the upgraded blob.
+ * - On v2: applies migrateV2toV3 (drops `startOnTonic`) and returns the upgraded blob.
+ * - On v3 (current): returns { prefs, stats } as-is.
  */
 export function parse(raw: string): { prefs: TrainerPrefs; stats: StatsStore } | null {
   // JSON.parse may throw SyntaxError — that's intentional; callers catch it
@@ -117,9 +150,15 @@ export function parse(raw: string): { prefs: TrainerPrefs; stats: StatsStore } |
     throw new Error('Stored blob is not an object')
   }
   if (parsed.version === 1) {
-    // v1 → v2 migration: stamp DEFAULT_BASE_OCTAVE onto existing prefs.
+    // v1 → v2 → v3 migration chain.
     const v1Prefs = parsed.prefs as unknown as TrainerPrefsV1
-    return { prefs: migrateV1toV2(v1Prefs), stats: parsed.stats }
+    const v2Prefs = migrateV1toV2(v1Prefs)
+    return { prefs: migrateV2toV3(v2Prefs), stats: parsed.stats }
+  }
+  if (parsed.version === 2) {
+    // v2 → v3 migration: drop `startOnTonic`.
+    const v2Prefs = parsed.prefs as unknown as TrainerPrefsV2
+    return { prefs: migrateV2toV3(v2Prefs), stats: parsed.stats }
   }
   if (parsed.version !== CURRENT_VERSION) return null
   return { prefs: parsed.prefs, stats: parsed.stats }

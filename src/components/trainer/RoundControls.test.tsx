@@ -25,25 +25,25 @@ beforeEach(() => {
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('RoundControls', () => {
-  // Test 1: Tonic preview segmented control
-  describe('Tonic preview', () => {
-    it('clicking Root produces updater that sets tonicMode = "root"', async () => {
+  // Test 1: Start-on-tonic (renamed from "Tonic preview") segmented control
+  describe('Start on tonic', () => {
+    it('clicking Root note produces updater that sets tonicMode = "root"', async () => {
       const user = userEvent.setup()
       const onChange = vi.fn()
       const prefs = getPrefs()
       render(<RoundControls value={prefs} onChange={onChange} />)
-      await user.click(screen.getByRole('button', { name: /^root$/i }))
+      await user.click(screen.getByRole('button', { name: /root note/i }))
       expect(onChange).toHaveBeenCalledTimes(1)
       const updater = onChange.mock.calls[0][0] as (p: TrainerPrefs) => TrainerPrefs
       expect(updater(prefs)).toEqual({ ...prefs, tonicMode: 'root' })
     })
 
-    it('clicking 1-3-5-octave produces updater that sets tonicMode = "chord"', async () => {
+    it('clicking 1-3-5-1 produces updater that sets tonicMode = "chord"', async () => {
       const user = userEvent.setup()
       const onChange = vi.fn()
       const prefs = getPrefs()
       render(<RoundControls value={prefs} onChange={onChange} />)
-      await user.click(screen.getByRole('button', { name: /1-3-5-octave/i }))
+      await user.click(screen.getByRole('button', { name: /1-3-5-1/i }))
       const updater = onChange.mock.calls[0][0] as (p: TrainerPrefs) => TrainerPrefs
       expect(updater(prefs)).toEqual({ ...prefs, tonicMode: 'chord' })
     })
@@ -56,6 +56,11 @@ describe('RoundControls', () => {
       await user.click(screen.getByRole('button', { name: /^off$/i }))
       const updater = onChange.mock.calls[0][0] as (p: TrainerPrefs) => TrainerPrefs
       expect(updater(prefs)).toEqual({ ...prefs, tonicMode: 'off' })
+    })
+
+    it('renders the segmented control with the "Start on tonic" label', () => {
+      render(<RoundControls value={getPrefs()} onChange={vi.fn()} />)
+      expect(screen.getByRole('group', { name: /start on tonic/i })).toBeInTheDocument()
     })
   })
 
@@ -164,31 +169,23 @@ describe('RoundControls', () => {
     expect(updater(prefs)).toEqual({ ...prefs, adaptiveWeighting: true })
   })
 
-  // Test 7: Start on tonic checkbox
-  it('Test 7: toggling Start on tonic produces updater that flips startOnTonic', async () => {
-    const user = userEvent.setup()
-    const onChange = vi.fn()
-    const prefs = getPrefs()  // default startOnTonic === false
-    render(<RoundControls value={prefs} onChange={onChange} />)
-    const checkbox = screen.getByRole('checkbox', { name: /start on tonic/i })
-    expect(checkbox).not.toBeChecked()
-    await user.click(checkbox)
-    const updater = onChange.mock.calls[0][0] as (p: TrainerPrefs) => TrainerPrefs
-    expect(updater(prefs)).toEqual({ ...prefs, startOnTonic: true })
+  // Test 7 (Plan 06-4 Item 1): the old Start-on-tonic CHECKBOX is gone.
+  // The only Start-on-tonic UI is now the segmented control covered above.
+  it('Test 7: no Start-on-tonic checkbox is rendered (Plan 06-4 Item 1)', () => {
+    render(<RoundControls value={getPrefs()} onChange={vi.fn()} />)
+    expect(screen.queryByRole('checkbox', { name: /start on tonic/i })).not.toBeInTheDocument()
   })
 
   // Test 8: smoke render with default TrainerPrefs
-  it('Test 8: renders all 8 controls with default TrainerPrefs (smoke)', () => {
+  it('Test 8: renders the surviving controls with default TrainerPrefs (smoke)', () => {
     render(<RoundControls value={getPrefs()} onChange={vi.fn()} />)
-    // 8 controls visible (added Base octave in Plan 06-2 Item 4)
-    expect(screen.getByRole('group', { name: /tonic preview/i })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: /start on tonic/i })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /key mode/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/length/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/tempo/i)).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /base octave/i })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /instrument/i })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /adaptive/i })).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: /start on tonic/i })).toBeInTheDocument()
   })
 
   // ─── Base octave (Plan 06-2 Item 4) ──────────────────────────────────────

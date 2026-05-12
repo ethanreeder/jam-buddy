@@ -249,7 +249,6 @@ describe('play() orchestration', () => {
       fixedKey: core.prefs.fixedKey,
       adaptiveWeighting: core.prefs.adaptiveWeighting,
       allowRepeats: true,
-      startOnTonic: core.prefs.startOnTonic,
     })
     spy.mockRestore()
   })

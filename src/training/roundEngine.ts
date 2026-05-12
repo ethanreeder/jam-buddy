@@ -12,7 +12,6 @@ export interface RoundConfig {
   fixedKey: string
   adaptiveWeighting: boolean
   allowRepeats: boolean
-  startOnTonic: boolean
 }
 
 export interface Round {
@@ -101,10 +100,13 @@ function buildWeights(chords: Chord[], weakKeys: Set<string>, adaptive: boolean)
  * Throws explicitly on:
  * - Empty toggledChords
  * - length < 1
- * - startOnTonic=true but no I or i in toggledChords
  *
  * NEVER calls Math.random() directly in the function body — all randomness
  * routes through the rng parameter.
+ *
+ * Plan 06-4 Item 1: the `startOnTonic` flag was removed. The "start on tonic"
+ * UX now means "play the tonic before the progression" — handled by the
+ * tonic-preview path in TrainerCore, not here.
  */
 export function generateRound(
   cfg: RoundConfig,
@@ -132,20 +134,9 @@ export function generateRound(
   // ── Build chord sequence ─────────────────────────────────────────────────
   const chords: Chord[] = []
 
-  // First chord
-  let first: Chord
-  if (cfg.startOnTonic) {
-    const tonic = cfg.toggledChords.find(c => c.degree === 'I' || c.degree === 'i')
-    if (tonic === undefined) {
-      throw new Error(
-        'generateRound: startOnTonic is true but no tonic chord (I or i) exists in toggledChords'
-      )
-    }
-    first = tonic
-  } else {
-    const weights = buildWeights(cfg.toggledChords, weakKeys, cfg.adaptiveWeighting)
-    first = weightedPick(cfg.toggledChords, weights, rng)
-  }
+  // First chord — always weighted-random against the toggled set.
+  const firstWeights = buildWeights(cfg.toggledChords, weakKeys, cfg.adaptiveWeighting)
+  const first = weightedPick(cfg.toggledChords, firstWeights, rng)
   chords.push(first)
 
   // Subsequent chords

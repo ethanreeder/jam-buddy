@@ -234,7 +234,6 @@ export class TrainerCore {
       fixedKey: this.prefs.fixedKey,
       adaptiveWeighting: this.prefs.adaptiveWeighting,
       allowRepeats: true,
-      startOnTonic: this.prefs.startOnTonic,
     }
     const weak = weakChords(this.stats)
     const round = generateRound(cfg, weak)

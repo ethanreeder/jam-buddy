@@ -19,7 +19,6 @@ function defaultCfg(overrides: Partial<RoundConfig> = {}): RoundConfig {
     fixedKey: 'C',
     adaptiveWeighting: false,
     allowRepeats: true,
-    startOnTonic: false,
     ...overrides,
   }
 }
@@ -63,14 +62,19 @@ describe('generateRound', () => {
     }
   })
 
-  // TC-ROUND-02: startOnTonic forces I or i as the first chord across 100 seeded runs
-  it('TC-ROUND-02: startOnTonic forces I/i first across 100 seeded runs', () => {
-    const cfg = defaultCfg({ startOnTonic: true })
+  // TC-ROUND-02 (Plan 06-4 Item 1): startOnTonic removed.
+  // First chord is now weighted-random against the toggled set, with no special
+  // tonic forcing. Across 100 seeded runs with mixed toggled chords, at least
+  // one non-tonic first chord should appear (proves the flag truly is gone).
+  it('TC-ROUND-02: first chord is unconstrained — non-tonic first chords appear', () => {
+    let nonTonicFirsts = 0
     for (let seed = 0; seed < 100; seed++) {
       const rng = mulberry32(seed)
-      const round = generateRound(cfg, [], rng)
-      expect(['I', 'i']).toContain(round.chords[0].degree)
+      const round = generateRound(defaultCfg(), [], rng)
+      const d = round.chords[0].degree
+      if (d !== 'I' && d !== 'i') nonTonicFirsts++
     }
+    expect(nonTonicFirsts).toBeGreaterThan(0)
   })
 
   // TC-ROUND-03a: allowRepeats=true with single chord allows repeats
@@ -146,15 +150,15 @@ describe('generateRound', () => {
     ).toThrow(/empty/i)
   })
 
-  // TC-ROUND-07: startOnTonic=true with no I/i in toggledChords throws
-  it('TC-ROUND-07: startOnTonic=true with no I/i in toggledChords throws with tonic message', () => {
-    const cfg = defaultCfg({
-      toggledChords: [IV_MAJ, V_DOM7],
-      startOnTonic: true,
-    })
-    expect(() =>
-      generateRound(cfg, [], mulberry32(1))
-    ).toThrow(/tonic/i)
+  // TC-ROUND-07 (Plan 06-4 Item 1): startOnTonic dropped, so a tonic-less
+  // toggled set is no longer an error. Confirm generateRound runs cleanly.
+  it('TC-ROUND-07: tonic-less toggled set produces a valid round (no throw)', () => {
+    const cfg = defaultCfg({ toggledChords: [IV_MAJ, V_DOM7], length: 3 })
+    const round = generateRound(cfg, [], mulberry32(1))
+    expect(round.chords).toHaveLength(3)
+    for (const c of round.chords) {
+      expect(['IV', 'V']).toContain(c.degree)
+    }
   })
 
   // TC-ROUND-08: same seed → same output (determinism sanity)
